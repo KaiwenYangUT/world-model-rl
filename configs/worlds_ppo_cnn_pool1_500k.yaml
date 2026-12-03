@@ -1,0 +1,42 @@
+# T39 / P3 (E6): PPO trained on 1 world(s), seeds 0..0 (env.train_pool, see
+# rlproj/envs/crafter_task.py split_pool). Same as ppo_cnn_250k.yaml except the budget (500k,
+# where the train-unseen gap was largest: R16) and the pool. The 'train' eval split uses this
+# run's own pool; held-out worlds (10000-10099) are unchanged. 50 = the default pool, rerun
+# here so every point is on setup A.
+#   .venv-sb3/bin/python scripts/train_sb3.py --config configs/worlds_ppo_cnn_pool1_500k.yaml --seed 0
+exp: worlds_500k
+method: ppo_cnn_pool1
+algo: PPO
+policy: CnnPolicy
+total_steps: 500000
+n_envs: 8
+vec_env: subproc
+device: mps               # T05: mps + subproc is fastest for PPO CnnPolicy
+warm_cache: true          # fill the world cache in every env before training (timed separately)
+
+env:
+  target: place_table
+  reward_mode: crafter
+  length: 10000
+  train_pool: 1            # number of training worlds (P3)
+
+# rl-baselines3-zoo hyperparams/ppo.yml `atari` block, with constant lr / clip instead of its
+# linear schedules and no frame stack (memory is what PPO-LSTM adds).
+algo_kwargs:
+  n_steps: 128
+  n_epochs: 4
+  batch_size: 256
+  learning_rate: 2.5e-4
+  clip_range: 0.1
+  vf_coef: 0.5
+  ent_coef: 0.01
+
+eval:
+  every: 10000            # checkpoint interval in env steps (also step 0)
+  n_episodes: 50          # per split; PLAN.md says 20, raised because CIs at n=20 are very wide
+  n_envs: 8               # parallel episodes per evaluate() call
+  rng_seed: 1234          # fixed: same worlds and action-sampling seed for every checkpoint
+  policy: sample
+  device: cpu             # small-batch inference is faster on cpu (T05 rollout times)
+  workers: 8              # checkpoints evaluated in parallel processes
+  splits: [train, heldout]

@@ -1,0 +1,90 @@
+{
+  "started": "2026-12-01T18:53:02-05:00",
+  "command": [
+    "/Users/kevinyang/Desktop/ECE1508_RL_Project/.venv-sb3/bin/python",
+    "scripts/train_sb3.py",
+    "--config",
+    "configs/worlds_ppo_cnn_pool10_500k.yaml",
+    "--seed",
+    "2"
+  ],
+  "config_path": "configs/worlds_ppo_cnn_pool10_500k.yaml",
+  "config": {
+    "exp": "worlds_500k",
+    "method": "ppo_cnn_pool10",
+    "algo": "PPO",
+    "policy": "CnnPolicy",
+    "total_steps": 500000,
+    "n_envs": 8,
+    "vec_env": "subproc",
+    "device": "mps",
+    "warm_cache": true,
+    "env": {
+      "target": "place_table",
+      "reward_mode": "crafter",
+      "length": 10000,
+      "train_pool": 10
+    },
+    "algo_kwargs": {
+      "n_steps": 128,
+      "n_epochs": 4,
+      "batch_size": 256,
+      "learning_rate": 0.00025,
+      "clip_range": 0.1,
+      "vf_coef": 0.5,
+      "ent_coef": 0.01
+    },
+    "eval": {
+      "every": 10000,
+      "n_episodes": 50,
+      "n_envs": 8,
+      "rng_seed": 1234,
+      "policy": "sample",
+      "device": "cpu",
+      "workers": 8,
+      "splits": [
+        "train",
+        "heldout"
+      ]
+    }
+  },
+  "git": {
+    "commit": "424882c566f923a1c5818a5edfba50bfbe559dd7",
+    "dirty": true
+  },
+  "hardware": {
+    "machine": "arm64",
+    "platform": "macOS-26.6.2-arm64-arm-64bit",
+    "cpu_count": 12,
+    "model": "Mac14,5",
+    "chip": "Apple M2 Max",
+    "perf_cores": 8,
+    "efficiency_cores": 4,
+    "memsize_bytes": 34359738368
+  },
+  "device": "cpu",
+  "python": "3.11.18",
+  "packages": {
+    "numpy": "2.4.6",
+    "crafter": "1.8.3",
+    "gymnasium": "1.4.0",
+    "torch": "2.15.0",
+    "stable_baselines3": "2.9.2",
+    "sb3_contrib": "2.9.2"
+  },
+  "load_avg_start": [
+    2.71826171875,
+    4.21044921875,
+    5.283203125
+  ],
+  "seed": 2,
+  "finished": "2026-12-01T18:55:27-05:00",
+  "wall_clock_s": 145.2,
+  "load_avg_end": [
+    7.79931640625,
+    6.09912109375,
+    5.8974609375
+  ],
+  "n_checkpoints": 51,
+  "eval_wall_clock_s": 145.11
+}
