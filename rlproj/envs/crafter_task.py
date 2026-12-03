@@ -37,6 +37,9 @@ import numpy as np
 TRAIN_SEEDS = tuple(range(0, 50))
 HELDOUT_SEEDS = tuple(range(10000, 10100))
 SPLITS = {"train": TRAIN_SEEDS, "heldout": HELDOUT_SEEDS}
+# Upper bound for env cfg `train_pool` (number of training worlds, P3 / T39): training worlds
+# must stay below the held-out seeds.
+MAX_TRAIN_POOL = HELDOUT_SEEDS[0]
 REWARD_MODES = ("crafter", "sparse")
 # Success is always logged for these, whatever the target (PLAN.md §3).
 TRACKED_ACHIEVEMENTS = ("collect_wood", "place_table", "make_wood_pickaxe")
@@ -214,17 +217,33 @@ class CrafterTask(gym.Env):
         return None
 
 
-def make_env(cfg, split="train", seed=None):
-    """Build a CrafterTask from an env config dict and a split name ("train" or "heldout").
+def split_pool(cfg, split):
+    """World seeds of `split` for an env config dict.
 
-    cfg keys (all optional): target, reward_mode, length.
+    cfg key `train_pool` (optional, P3 / T39): number of training worlds N, giving seeds
+    0..N-1. Pools are nested (1 in 10 in 50 in 500), and N = 50 is exactly the default
+    TRAIN_SEEDS, so every run without the key is the N = 50 point. The held-out pool never
+    changes.
     """
     if split not in SPLITS:
         raise ValueError(f"split must be one of {tuple(SPLITS)}, got {split!r}")
+    n = (cfg or {}).get("train_pool")
+    if split != "train" or n is None:
+        return SPLITS[split]
+    if isinstance(n, bool) or not isinstance(n, int) or not 1 <= n <= MAX_TRAIN_POOL:
+        raise ValueError(f"train_pool must be an int in [1, {MAX_TRAIN_POOL}], got {n!r}")
+    return tuple(range(n))
+
+
+def make_env(cfg, split="train", seed=None):
+    """Build a CrafterTask from an env config dict and a split name ("train" or "heldout").
+
+    cfg keys (all optional): target, reward_mode, length, train_pool (see split_pool).
+    """
     return CrafterTask(
         target=cfg.get("target", "place_table"),
         reward_mode=cfg.get("reward_mode", "crafter"),
         length=cfg.get("length", 10000),
-        seed_pool=SPLITS[split],
+        seed_pool=split_pool(cfg, split),
         seed=seed,
     )

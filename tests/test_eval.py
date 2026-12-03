@@ -103,6 +103,18 @@ class TestHarness(unittest.TestCase):
         long = eval_world_seeds("train", 120, 0)  # more than the pool: every seed used
         self.assertEqual(len(long), 120)
         self.assertEqual(set(long), set(TRAIN_SEEDS))
+        # train_pool (T39): the default pool passed explicitly gives the same seeds as before.
+        self.assertEqual(eval_world_seeds("train", 50, 1234, pool=TRAIN_SEEDS),
+                         eval_world_seeds("train", 50, 1234))
+        self.assertEqual(eval_world_seeds("train", 50, 1234, pool=(0,)), [0] * 50)
+        self.assertTrue(set(eval_world_seeds("train", 50, 1234, pool=range(500))) <= set(range(500)))
+
+    def test_train_pool_reaches_harness(self):
+        cfg = dict(CFG, train_pool=3)
+        eps = evaluate(RecordingAdapter(), cfg, "train", 7, rng_seed=0, n_envs=3, env_fn=FakeEnv)
+        self.assertTrue({e["world_seed"] for e in eps} <= {0, 1, 2})
+        eps = evaluate(RecordingAdapter(), cfg, "heldout", 7, rng_seed=0, n_envs=3, env_fn=FakeEnv)
+        self.assertTrue({e["world_seed"] for e in eps} <= set(HELDOUT_SEEDS))
 
     def test_fake_env_episodes_and_first_flags(self):
         adapter = RecordingAdapter()

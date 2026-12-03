@@ -16,16 +16,23 @@ Imports only numpy, crafter, and gymnasium (via rlproj.envs).
 import crafter
 import numpy as np
 
-from rlproj.envs.crafter_task import NOT_UNLOCKED, SPLITS, TRACKED_ACHIEVEMENTS, make_env
+from rlproj.envs.crafter_task import (
+    NOT_UNLOCKED,
+    SPLITS,
+    TRACKED_ACHIEVEMENTS,
+    make_env,
+    split_pool,
+)
 from rlproj.eval.metrics import wilson_ci
 
 ACHIEVEMENTS = tuple(crafter.constants.achievements)
 
 
-def eval_world_seeds(split, n_episodes, rng_seed):
+def eval_world_seeds(split, n_episodes, rng_seed, pool=None):
     """World seeds for an eval: a seeded permutation of the split's pool, repeated if
-    n_episodes exceeds the pool size. Independent of the policy being evaluated."""
-    pool = np.array(SPLITS[split])
+    n_episodes exceeds the pool size. Independent of the policy being evaluated.
+    `pool` overrides the split's default pool (a run's own `train_pool`, see split_pool)."""
+    pool = np.array(SPLITS[split] if pool is None else pool)
     rng = np.random.default_rng([rng_seed, list(SPLITS).index(split)])
     reps = -(-n_episodes // len(pool))
     seeds = np.concatenate([rng.permutation(pool) for _ in range(reps)])[:n_episodes]
@@ -41,7 +48,7 @@ def evaluate(adapter, env_cfg, split, n_episodes, rng_seed, n_envs=8, env_fn=Non
     `env_fn(env_cfg, split)` replaces make_env (tests use it).
     """
     env_fn = env_fn or make_env
-    world_seeds = eval_world_seeds(split, n_episodes, rng_seed)
+    world_seeds = eval_world_seeds(split, n_episodes, rng_seed, pool=split_pool(env_cfg, split))
     n = min(n_envs, n_episodes)
     envs = [env_fn(env_cfg, split) for _ in range(n)]
     adapter.reset(n, seed=rng_seed)

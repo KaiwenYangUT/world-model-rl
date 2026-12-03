@@ -19,6 +19,7 @@ from rlproj.envs.crafter_task import (
     CrafterTask,
     clear_world_cache,
     make_env,
+    split_pool,
 )
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -162,6 +163,23 @@ class TestSeedPools(unittest.TestCase):
         self.assertNotEqual(train, sampled(1))
         self.assertTrue(set(train) <= set(TRAIN_SEEDS))
         self.assertTrue(set(sampled(0, split="heldout")) <= set(HELDOUT_SEEDS))
+
+    def test_train_pool_key(self):
+        # T39 / P3: nested pools 0..N-1; N = 50 and no key give the same pool; held-out fixed.
+        self.assertEqual(split_pool({}, "train"), TRAIN_SEEDS)
+        self.assertEqual(split_pool({"train_pool": 50}, "train"), TRAIN_SEEDS)
+        self.assertEqual(split_pool({"train_pool": 1}, "train"), (0,))
+        self.assertEqual(split_pool({"train_pool": 500}, "train"), tuple(range(500)))
+        self.assertEqual(split_pool({"train_pool": 1}, "heldout"), HELDOUT_SEEDS)
+        self.assertFalse(set(split_pool({"train_pool": 500}, "train")) & set(HELDOUT_SEEDS))
+        for bad in (0, -1, 10001, 2.5, "10", True):
+            with self.assertRaises(ValueError):
+                split_pool({"train_pool": bad}, "train")
+        env = make_env({"train_pool": 10}, split="train", seed=0)
+        self.assertEqual(env.seed_pool, tuple(range(10)))
+        env._env.reset = lambda: None  # skip world generation; only seeds matter
+        self.assertTrue({env.reset()[1]["world_seed"] for _ in range(50)} <= set(range(10)))
+        self.assertEqual(make_env({"train_pool": 10}, split="heldout").seed_pool, HELDOUT_SEEDS)
 
     def test_forced_world_seed(self):
         env = make_env({}, split="train", seed=0)

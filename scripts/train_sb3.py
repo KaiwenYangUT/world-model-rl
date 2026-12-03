@@ -27,7 +27,7 @@ from stable_baselines3.common.vec_env import DummyVecEnv, SubprocVecEnv
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, REPO_ROOT)
-from rlproj.envs.crafter_task import SPLITS, TRACKED_ACHIEVEMENTS, make_env  # noqa: E402
+from rlproj.envs.crafter_task import TRACKED_ACHIEVEMENTS, make_env, split_pool  # noqa: E402
 from rlproj.utils.config import load_config  # noqa: E402
 from rlproj.utils.meta import RunMeta  # noqa: E402
 
@@ -91,7 +91,7 @@ def train(cfg, seed, config_path):
                         seed=seed, vec_env_cls=VEC_ENVS[cfg["vec_env"]])
     t0 = time.perf_counter()
     if cfg.get("warm_cache", False):
-        for world_seed in SPLITS["train"]:
+        for world_seed in split_pool(cfg["env"], "train"):
             venv.env_method("reset", options={"world_seed": world_seed})
     warmup_s = time.perf_counter() - t0
 
