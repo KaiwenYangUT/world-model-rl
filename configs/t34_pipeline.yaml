@@ -1,0 +1,6 @@
+# Operational queue only; experiment hyperparameters remain in the two YAMLs below.
+experiment_config: configs/ablation_sparse_dreamer_size12m_r128_cuda_500k.yaml
+smoke_config: configs/smoke_sparse_dreamer_size12m_r128_cuda_2k.yaml
+seeds: [0, 1, 2]
+backup_interval_seconds: 300
+evaluation_retries: 1

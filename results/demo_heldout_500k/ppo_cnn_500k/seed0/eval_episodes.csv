@@ -1,0 +1,9 @@
+split,episode,world_seed,length,return,crafter_return,terminated,truncated,first_collect_coal,first_collect_diamond,first_collect_drink,first_collect_iron,first_collect_sapling,first_collect_stone,first_collect_wood,first_defeat_skeleton,first_defeat_zombie,first_eat_cow,first_eat_plant,first_make_iron_pickaxe,first_make_iron_sword,first_make_stone_pickaxe,first_make_stone_sword,first_make_wood_pickaxe,first_make_wood_sword,first_place_furnace,first_place_plant,first_place_stone,first_place_table,first_wake_up
+heldout,0,10059,144,3.1,3.1,True,False,-1,-1,52,-1,122,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,124,-1,-1,45
+heldout,1,10042,452,10.1,10.1,True,False,-1,-1,156,-1,8,373,21,-1,-1,287,-1,-1,-1,-1,-1,97,214,-1,9,374,28,45
+heldout,2,10097,491,8.1,8.1,True,False,-1,-1,219,-1,72,-1,56,-1,-1,116,-1,-1,-1,-1,-1,473,363,-1,73,-1,107,45
+heldout,3,10072,78,2.1,2.1,True,False,-1,-1,-1,-1,-1,-1,26,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,33,62
+heldout,4,10091,184,5.1,5.1,True,False,-1,-1,-1,-1,10,-1,59,-1,-1,-1,-1,-1,-1,-1,-1,84,-1,-1,11,-1,82,46
+heldout,5,10036,203,8.1,8.1,True,False,-1,-1,191,-1,123,-1,13,-1,166,-1,-1,-1,-1,-1,-1,93,57,-1,152,-1,23,47
+heldout,6,10065,166,9.1,9.1,True,False,-1,-1,-1,-1,1,137,14,-1,-1,52,-1,-1,-1,-1,-1,117,84,-1,2,142,58,43
+heldout,7,10020,192,8.1,8.1,True,False,-1,-1,24,-1,6,150,21,-1,-1,-1,-1,-1,-1,-1,-1,74,-1,-1,7,151,57,43

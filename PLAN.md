@@ -5,15 +5,15 @@
 > Statuses: `todo` · `in progress` · `done` · `blocked`.
 
 ## Current status
-- **Date:** 2026-12-03
+- **Date:** 2026-12-10
 - **Stage:** Stage 4. Preliminary results exist for RQ1–RQ3. DreamerV3 `size12m` (ratio 128, standard reward) matches PPO at 500k: **93.3% / 77.0%** vs **88.0% / 75.0%** place-table success (train / held-out, intervals overlap). `size1m` stays near random at 500k (1.7% / 3.0%).
 - **Where the plan lives:** README [Problem log](README.md#problem-log) (P1–P20, each with observed → hypothesis → tried → status → alternative → new problems), [Experiment map](README.md#experiment-map) (E1–E8), [Model scope](README.md#model-scope-start-broad-then-trim) and [Plan and work split](README.md#plan-and-work-split). Every task below names its problem ID.
 - **How we work:** each person owns a set of problems end to end on their own machine (design, code, test, run, analysis, problem-log update). Everyone is welcome to add their own ideas as new problem entries. Jobs over one night on the M2 Max go to a GPU; `size12m` work goes to the fastest GPU (setup C). Each comparison stays on one setup.
 - **Focus:** design and analysis over raw compute (setup A is far slower than the GPU setups). No internal deadlines.
 - **Running (setup A):** nothing. T33 (R17–R19) and T39 PPO (R20–R23) are done; the recovery helper found no crashed runs.
-- **Next actions:** T39b (Xi or Haozhe: DreamerV3 on 50 vs 500 worlds, with `env.train_pool`). Agree the T15 file format (README P9) with Haozhe, then implement T16. Fill report §4.1, §4.2 and §5 from the README.
+- **Next actions:** T15 collection and T17 demos are complete locally. T34's local/Colab queue now automatically runs smoke, all three seeds, evaluation, backups and summary; target-runtime installation/2k verification and actual 500k training remain. Kevin implements the T16 trajectory reader for schema version 1 (README P9), then the model owners run the prediction-error analysis locally. T39b (Xi or Haozhe: DreamerV3 on 50 vs 500 worlds) and report §4.1, §4.2 and §5 remain.
 - **Scope (P14):** no fixed review date. We keep exploring and decide together which results get report space once the 500k and mechanism runs are in. Trimming only decides report space: every result stays in the repo, and trimmed ones get 1–2 sentences in the report. Current proposal for the main figure: PPO, PPO-LSTM, DQN 3-step, DreamerV3 `size12m`.
-- **Blockers:** P12 (R13–R16 code not in git). T16 implementation waits on T15 (format agreed with Haozhe).
+- **Blockers:** T16's trajectory reader is not implemented in the repo yet. T15 collection and T17 demo tools are complete locally; artifact sharing is pending. Historical P12 remains as recorded in the README.
 - **Course deadlines:**
   - Presentation: 2nd week of December.
   - Final code and report: Dec 13–18.
@@ -434,9 +434,9 @@ ECE1508_RL_Project/
 | T12 | Dreamer checkpoint adapter for harness | `adapters/dreamer.py` | T06, T10 | 4–6 h | – | done (every 10k-step checkpoint for runs with `ckpt_every_steps`, else final checkpoint only; eval reproducible byte for byte) | Kevin |
 | T13 | ★ PPO-LSTM config + adapter state handling + test | LSTM run | T06, T07 | 0.5 day | **yes** | done (250k × 3 seeds; recurrent-state adapter test in `tests/test_sb3_adapter.py`) | Kevin |
 | T14 | ★ DQN config (memory-safe) + 50k smoke | DQN run | T06, T07 | 0.5 day | **yes** | done (250k × 3 seeds + 3-step variant) | Kevin |
-| T15 | ★ Held-out trajectory collector (P9) | `collect_heldout.py` + npz | T12 | 3–4 h | **yes** | in progress (no code in repo yet) | Haozhe |
-| T16 | ★ `wm_eval` patch + script + plot | `wm_error.csv`, figure | T10 (any checkpoint), T15 | 1 day | **yes** | in progress (design for unseen-world games + per-achievement recall in README P9; implementation waits on agreeing the T15 file format) | Kevin |
-| T17 | ★ Demo GIF tool (incl. Dreamer imagined-vs-real) | `make_demo.py` | T06 | 4 h | **yes** | in progress (no code in repo yet) | Haozhe |
+| T15 | ★ Held-out trajectory collector (P9) | `collect_heldout.py` + npz | T12 | 3–4 h | **yes** | done (2026-12-09: shared-harness collector, 3 final 500k size12m policies x 100 worlds, 300 episodes) | Haozhe |
+| T16 | ★ `wm_eval` patch + script + plot | `wm_error.csv`, figure | T10 (any checkpoint), T15 | 1 day | **yes** | in progress (design in README P9; T15 schema and sample available for reader integration) | Kevin |
+| T17 | ★ Demo video tool (incl. Dreamer imagined-vs-real) | `make_demo.py`, `imagine_demo.py` | T06 | 4 h | **yes** | done (2026-12-09: shared tools, 8 PPO games, 4 full-episode MP4s and 3 prediction comparisons; verified on Dreamer/PPO, videos local) | Haozhe |
 | T18 | ★ TA update note (§10) | email text | T04 | 1 h | **yes** | todo | |
 | T19 | ★ README with exact reproduction commands (kept current) | `README.md` | ongoing | ongoing | **yes** | in progress (first version 2026-11-05) | Kevin |
 | T20 | Stage 4 main runs (4 methods × 3 seeds) | `results/main` | T08, T11–T14, gate | 1–2 weeks of nights | split by machine | ongoing (Haozhe completed PPO CNN 500k × 3 seeds; DreamerV3 1M ratio 128 500k × 3; DreamerV3 12M ratio 128 continued 250k→500k × 3) | Haozhe (PPO/Dreamer subset) |
@@ -453,7 +453,7 @@ ECE1508_RL_Project/
 | T31 | P12: commit the `size12m` resume launcher + figure/summary scripts, with a resume test | code in `scripts/`, `plots/` | – | 2–3 h | yes | todo | Haozhe |
 | T32 | P7: `size12m` from scratch to 500k, seed 0, vs R14 seed 0; confirm R13 seed 2; one CUDA lock + `compute_dtype` in configs | run + comparison | – | ~4.5 h GPU (guess) | yes | todo | Haozhe (C) |
 | T33 | P6: PPO-LSTM, DQN and DQN 3-step to 500k × 3 seeds | 500k rows for E1 | – | ~4 h with eval (M2 Max) | yes | done (2026-12-01: R17–R19, `results/main_500k/`; README P6) | Kevin (A) |
-| T34 | P8: `size12m` sparse reward, 500k × 3 seeds | E5 at the main model size | – | ~13 h GPU (guess) | yes | todo | Haozhe (C) |
+| T34 | P8: `size12m` sparse reward, 500k × 3 seeds | E5 at the main model size | – | ~13 h GPU (guess) | yes | in progress (2026-12-10: unattended local/Colab queue prepared and simulated; actual GPU smoke/training pending) | Haozhe (C or recorded Colab setup) |
 | T35 | P2: `repval`-off sparse runs. T35a `size1m` 250k × 3 vs R12 (same setup B); T35b `size12m` after T34 | E8 | T34 for T35b | 3.5 h (B) / 4.5 h per seed (C) | yes | todo | Xi (T35a), Haozhe (T35b) |
 | T36 | P10: per-seed curves + full-run AUC for every run in `plots/` | figures, tables | – | 0.5 day | yes | todo | Xi |
 | T37 | P11, P5: compute-cost table, all four methods, 50k steps each, one machine (setup B); `size12m` 8 GB memory test first | `results/timing/` GPU table | – | ~1 h GPU | yes | todo | Xi (B) |
@@ -496,6 +496,41 @@ Newest entry first. Template:
 - Issues / blockers: ...
 - Next: ...
 ```
+
+### 2026-12-10 — T34 unattended local/Colab queue — Linux
+- Completed: replaced manual notebook RUN toggles and seed changes with a single execution cell and `scripts/run_t34.py`. The operational YAML queues the existing 2k smoke, three independent 500k seeds, shared evaluation, backups and the existing summarizer; scientific configurations and training/evaluation code are unchanged.
+- Restart behavior: completed seeds publish verified small result copies and completion markers and are skipped on restart; trained seeds pending evaluation restore their full archive and run evaluation only. Incomplete training attempts are preserved and restarted fresh, never resumed from agent-only copies. One automatic evaluation retry is allowed; smoke failure prevents formal training. Local queue locking prevents duplicate launches in the same workspace.
+- Notebook: authorizes Drive and uploads the new source zip once at startup, installs the separate Python 3.11 environment, then runs the queue without editing variables. After all results and summary are saved, it calls Colab's documented runtime.unassign(). Runtime lifetime/background execution and GPU allocation remain platform-controlled; no keep-alive or limit-bypass mechanism is added.
+- Verification: subprocess-fixture tests cover the full queue, same-workspace and new-runtime restarts, completed-training restoration, partial-attempt preservation, evaluation retries, corrupt backups and smoke failure. Existing single-run tests and notebook/bundle checks are retained. Actual Colab installation and model training remain untested.
+- Measurements: no training/inference, cloud upload or compute-unit use; no new third-party change, commit or push. Next: upload the refreshed notebook/source pair, choose GPU and Run all, complete initial authorization/upload, then let the queue execute.
+
+### 2026-12-09 — T34 size12m sparse training preparation — Linux
+- Completed: added the formal 500k T34 config and a separate 2k installation/VRAM/checkpoint/harness smoke config. The formal config preserves size12m's batch 16 x 64, train_ratio 128, float32, replay capacity and evaluation protocol; only the target reward/termination setting changes relative to the standard task. All seeds initialize fresh; repval remains at the upstream default.
+- Tooling: `scripts/run_dreamer_experiment.py` invokes existing training, log conversion and shared checkpoint evaluation, with fresh-directory guards, execution/source/GPU metadata, evaluation-only retries and optional backups. `scripts/package_colab.py` bundles the current source bytes, including uncommitted code and the existing documented upstream patch, with per-file checksums. `notebooks/train_t34_colab.ipynb` handles upload, isolated Python 3.11 installation, Drive saving and one-seed-at-a-time execution. This is an operational notebook, separate from the ignored personal research guide.
+- Backups: only completed step-agent checkpoints are copied during training. Full run/results archives are made after subprocesses stop and are labeled by execution state; intermediate model copies are not advertised as complete resumable replay snapshots. No automatic resume is introduced.
+- Verification: all 49 repository tests passed; the 9 new subprocess-fixture tests cover output isolation, incomplete grids, evaluation failures/retries, source packaging and backup publication. Both YAMLs parse through the upstream config system without loading a model; formal flags/evaluation match the standard size12m 500k config. Notebook cells and the generated source bundle are validated locally; the target Colab installation and actual 2k run remain unverified.
+- Measurements: none; no training, model inference, cloud upload, compute-unit consumption, new third-party changes, commits or pushes. Next: upload the generated notebook/source zip, validate the selected runtime with the separate smoke config, then run T34 seeds 0/1/2 and the shared evaluations. T32 remains separate and unstarted.
+
+### 2026-12-09 — T17 shared gameplay and prediction-video tools — Linux
+- Completed: extended the T15 collector with the existing SB3 loaders/adapters; added config-driven `make_demo.py` and `imagine_demo.py`, demo configs, optional video requirements and alignment/export tests. No core environment/harness changes, training, new third-party edits, commits or pushes.
+- PPO: the saved seed-0 500k model played 8 fixed held-out worlds (1,910 transitions, unchanged 10,000-step limit). Every observation, reward, achievement and ending was replay-verified; the episode tables exactly match a separate shared-harness run. This small demo selection is not a new headline evaluation.
+- Videos: 4 complete gameplay clips (Dreamer/PPO, both on worlds 10042 and 10059) plus 3 Dreamer real/prediction comparisons. Each comparison uses 16 observed frames then 16 predicted frames with recorded actions and a fresh model state. The report uses batch size 1 and replay context 0. Checkpoint files are unchanged. All MP4s passed full decode/frame-count checks; representative observed and predicted frames were visually inspected. All 40 repository tests pass, including MP4 decode/failure cleanup and observation/action alignment tests.
+- Prediction validity: for every window, replacing future real pictures while holding context/actions/RNG fixed left all model reconstructions/predictions identical. The upstream video truth rows exactly match source images. This reuses the existing upstream report and does not replace Kevin's T16 numerical analysis.
+- Outputs: local under `runs/demos/`; small manifests and PPO verification in `results/demos/`. The video dependency was isolated under `/tmp/world-model-video-deps` for these exports; no project virtual environment or existing lock file was modified. Other machines install `requirements-demo.txt` in each exporting environment.
+- Measurements: collection/inference only, no new learning or comparative compute-cost measurement. Next: T16 reader/analysis; discuss artifact sharing later. T34 and the other training tasks are unchanged.
+
+### 2026-12-09 — T17 real-game MP4 previews — Linux
+- Exported 5 complete recorded episodes from the T15 files at 10 game steps per second, with nearest-neighbor enlargement and labels for the model, world, action, reward and achievements.
+- Selection: all 3 trained models on world 10042, seed 0's quick success on world 10072, and seed 0's unsuccessful episode on world 10059. MP4s, the local rendering settings and source manifest are under `runs/demo_previews/heldout_500k/`.
+- Verified every MP4 by decoding the complete video and visually checked a table-placement frame. These previews use the recorded observations directly. The shared demo tool and model-predicted frames remain pending.
+
+### 2026-12-09 — T15 held-out trajectory collector — Linux
+- Design: load one explicit final step checkpoint, use the shared harness with its fixed held-out world order, and record raw observations and transitions through an environment wrapper. Formal collection uses 100 worlds, eval RNG 1234, 8 environment slots and the unchanged training environment settings.
+- Output: one compressed NumPy file per episode under `runs/heldout_500k/<method>/seed<k>/step_500000/`, plus metadata and shared-harness summaries. Frames include the initial and terminal observations. Transitions retain rewards, termination and time-limit flags, and all achievement unlocks. The scalar draft `unlock` field uses -2 for simultaneous unlocks, with the full labels in `unlock_mask`.
+- Verification: synthetic and real-environment tests check shared-harness equivalence, death, time limits, simultaneous achievements, episode boundaries and NumPy round trips. The original size12m seed-0 checkpoint at 500k collected 3 held-out worlds on CPU with the unchanged 10,000-step episode limit, yielding 183, 226 and 177 transitions. Every recorded transition was replayed and checked against the original environment.
+- Measurements: the CPU sample took 15.49 s total, of which 3.26 s was game collection (586 transitions). This is a functional verification with 3 environment slots, not a comparative compute-cost benchmark.
+- GPU follow-up: the RTX 5070 Ti and driver 595.99.02 work outside the agent sandbox. Missing device nodes inside the sandbox caused the initial diagnosis. All 3 final 500k policies have completed the same 100 worlds with 8 environment slots: 18,235 / 16,735 / 20,493 transitions, 300 episodes total. Every episode ended by true termination. Small tables and per-file checksums are in `results/heldout_500k/`, with raw trajectories in `runs/heldout_500k/`.
+- Next: Kevin adds the T16 reader for schema version 1, then the model owners run it locally on these records and their saved checkpoints. The collection uses existing model files; weights remain local under CONTRIBUTING rule 4.
 
 ### 2026-12-03 — README pass and commits — MacBook Pro M2 Max
 - **Completed:** README brought up to date: status line; P3 → partly solved, P4 → closed, P10 gets the new seed-variance cases from T33/T39 (DQN 3-step peak-then-drop, per-seed unseen spread, PPO +13 on C vs +6 on A), new P20 (runs on uncommitted code; mid-run edit broke one eval; solved); R22 added as the same-setup PPO baseline to the main table, E1 and the tech-tree analysis (wood pickaxe: PPO 39%, PPO-LSTM 18%, DQN 3-step 2%, DQN 1%); work split, layout and reproduce commands updated. Dec 1 work committed as a series of commits.

@@ -1,0 +1,19 @@
+# The first 16 pictures are observed reconstructions; the next 16 are open-loop predictions.
+# start_frame is an observation index (initial picture = 0), not a transition index.
+run_config: configs/dreamer_size12m_r128_cuda_500k_resume.yaml
+seed: 0
+checkpoint_step: 500000
+output_dir: runs/demos/imagination_500k
+fps: 4
+scale: 6
+verify_future_independence: true
+clips:
+  - name: dreamer_seed0_world10042_start
+    recording: runs/heldout_500k/dreamerv3_size12m_r128_crafter_500k/seed0/step_500000/world_10042.npz
+    start_frame: 0
+  - name: dreamer_seed0_world10042_table
+    recording: runs/heldout_500k/dreamerv3_size12m_r128_crafter_500k/seed0/step_500000/world_10042.npz
+    start_frame: 74
+  - name: dreamer_seed0_world10059
+    recording: runs/heldout_500k/dreamerv3_size12m_r128_crafter_500k/seed0/step_500000/world_10059.npz
+    start_frame: 48

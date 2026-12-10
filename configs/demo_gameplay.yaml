@@ -1,0 +1,13 @@
+# Complete episodes on two shared maps. These selected examples are not a performance estimate.
+output_dir: runs/demos/gameplay_500k
+fps: 10
+scale: 10
+clips:
+  - name: dreamer_seed0_world10042
+    recording: runs/heldout_500k/dreamerv3_size12m_r128_crafter_500k/seed0/step_500000/world_10042.npz
+  - name: ppo_seed0_world10042
+    recording: runs/demo_heldout_500k/ppo_cnn_500k/seed0/step_500000/world_10042.npz
+  - name: dreamer_seed0_world10059
+    recording: runs/heldout_500k/dreamerv3_size12m_r128_crafter_500k/seed0/step_500000/world_10059.npz
+  - name: ppo_seed0_world10059
+    recording: runs/demo_heldout_500k/ppo_cnn_500k/seed0/step_500000/world_10059.npz

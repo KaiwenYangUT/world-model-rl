@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "gpu": {
+    "name": "NVIDIA GeForce RTX 5070 Ti",
+    "driver_version": "595.99.02",
+    "visibility": "Available outside agent execution sandbox"
+  },
+  "episodes": 300,
+  "verified_transitions": 55463,
+  "checks": "Each recorded action was replayed on its map; every frame, reward, ending flag and achievement matched. Source checkpoint SHA-256 and episode summaries were verified.",
+  "per_seed": [
+    {
+      "seed": 0,
+      "episodes": 100,
+      "verified_transitions": 18235,
+      "validation": "Every frame, action, reward, ending and achievement replayed against Crafter"
+    },
+    {
+      "seed": 1,
+      "episodes": 100,
+      "verified_transitions": 16735,
+      "validation": "Every frame, action, reward, ending and achievement replayed against Crafter"
+    },
+    {
+      "seed": 2,
+      "episodes": 100,
+      "verified_transitions": 20493,
+      "validation": "Every frame, action, reward, ending and achievement replayed against Crafter"
+    }
+  ]
+}

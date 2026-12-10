@@ -1,0 +1,4 @@
+exp,method,seed,ckpt_env_steps,wall_clock_s,split,n_episodes,success_rate,success_ci_lo,success_ci_hi,mean_return,mean_len,mean_steps_to_success,target,reward_mode
+demo_heldout_500k,ppo_cnn_500k,0,500000,5.06,heldout,8,0.875,0.5291,0.9776,6.725,238.75,30.0,collect_wood,crafter
+demo_heldout_500k,ppo_cnn_500k,0,500000,5.06,heldout,8,0.875,0.5291,0.9776,6.725,238.75,55.43,place_table,crafter
+demo_heldout_500k,ppo_cnn_500k,0,500000,5.06,heldout,8,0.75,0.4093,0.9285,6.725,238.75,156.33,make_wood_pickaxe,crafter

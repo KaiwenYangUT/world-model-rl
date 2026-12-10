@@ -1,0 +1,4 @@
+exp,method,seed,ckpt_env_steps,wall_clock_s,split,n_episodes,success_rate,success_ci_lo,success_ci_hi,mean_return,mean_len,mean_steps_to_success,target,reward_mode
+heldout_500k,dreamerv3_size12m_r128_crafter_500k,1,500000,61.96,heldout,100,0.88,0.8019,0.93,4.5,167.35,23.42,collect_wood,crafter
+heldout_500k,dreamerv3_size12m_r128_crafter_500k,1,500000,61.96,heldout,100,0.72,0.6251,0.7986,4.5,167.35,59.57,place_table,crafter
+heldout_500k,dreamerv3_size12m_r128_crafter_500k,1,500000,61.96,heldout,100,0.02,0.0055,0.07,4.5,167.35,44.5,make_wood_pickaxe,crafter

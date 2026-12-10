@@ -1,0 +1,9 @@
+# T15 / P9: record the final size12m policy on every held-out world once.
+# Run separately with --seed 0, 1 or 2 to select the independent training run.
+run_config: configs/dreamer_size12m_r128_cuda_500k_resume.yaml
+exp: heldout_500k
+checkpoint_step: 500000
+split: heldout
+n_episodes: 100
+n_envs: 8
+rng_seed: 1234

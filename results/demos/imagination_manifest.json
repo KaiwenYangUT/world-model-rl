@@ -1,0 +1,68 @@
+[
+  {
+    "file": "dreamer_seed0_world10042_start.mp4",
+    "source": "runs/heldout_500k/dreamerv3_size12m_r128_crafter_500k/seed0/step_500000/world_10042.npz",
+    "source_sha256": "de36c1c5b64e23d5f42384e4005e1786851859e15229d24b1e5f3178db59854c",
+    "checkpoint_sha256": "095add28fdc56bac3fabee69d57a4cb3d655214753aae81de2adc962dc1f0492",
+    "seed": 0,
+    "world_seed": 10042,
+    "start_frame": 0,
+    "context_frames": 16,
+    "horizon_frames": 16,
+    "future_independence_verified": true,
+    "frames": 32,
+    "duration_s": 8.0,
+    "fps": 4,
+    "resolution": [
+      800,
+      528
+    ],
+    "bytes": 497717,
+    "sha256": "85f005a6fca3a4bca76fb018fd9cafef8e0bb7674a023d09576952ecf5e14650",
+    "full_decode_verified": true
+  },
+  {
+    "file": "dreamer_seed0_world10042_table.mp4",
+    "source": "runs/heldout_500k/dreamerv3_size12m_r128_crafter_500k/seed0/step_500000/world_10042.npz",
+    "source_sha256": "de36c1c5b64e23d5f42384e4005e1786851859e15229d24b1e5f3178db59854c",
+    "checkpoint_sha256": "095add28fdc56bac3fabee69d57a4cb3d655214753aae81de2adc962dc1f0492",
+    "seed": 0,
+    "world_seed": 10042,
+    "start_frame": 74,
+    "context_frames": 16,
+    "horizon_frames": 16,
+    "future_independence_verified": true,
+    "frames": 32,
+    "duration_s": 8.0,
+    "fps": 4,
+    "resolution": [
+      800,
+      528
+    ],
+    "bytes": 435470,
+    "sha256": "197ddb3c75892390d956406757a96f5c2f35e74a009e6bb258d077f76aa4e2db",
+    "full_decode_verified": true
+  },
+  {
+    "file": "dreamer_seed0_world10059.mp4",
+    "source": "runs/heldout_500k/dreamerv3_size12m_r128_crafter_500k/seed0/step_500000/world_10059.npz",
+    "source_sha256": "268ccda0123c6c4de774be0391764651a2a0d7495f2ce865cac04b6056f99202",
+    "checkpoint_sha256": "095add28fdc56bac3fabee69d57a4cb3d655214753aae81de2adc962dc1f0492",
+    "seed": 0,
+    "world_seed": 10059,
+    "start_frame": 48,
+    "context_frames": 16,
+    "horizon_frames": 16,
+    "future_independence_verified": true,
+    "frames": 32,
+    "duration_s": 8.0,
+    "fps": 4,
+    "resolution": [
+      800,
+      528
+    ],
+    "bytes": 439184,
+    "sha256": "c3e50131d3d671b819153b8b2e85ee11a878729610e3eb505bd6a1c5aa9cf500",
+    "full_decode_verified": true
+  }
+]

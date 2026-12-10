@@ -1,0 +1,74 @@
+[
+  {
+    "file": "dreamer_seed0_world10042.mp4",
+    "source": "runs/heldout_500k/dreamerv3_size12m_r128_crafter_500k/seed0/step_500000/world_10042.npz",
+    "source_sha256": "de36c1c5b64e23d5f42384e4005e1786851859e15229d24b1e5f3178db59854c",
+    "method": "dreamerv3_size12m_r128_crafter_500k",
+    "seed": 0,
+    "world_seed": 10042,
+    "frames": 166,
+    "duration_s": 16.6,
+    "fps": 10,
+    "resolution": [
+      640,
+      800
+    ],
+    "bytes": 772193,
+    "sha256": "2840f5fbbbb653b54e4df2f8b0f33440e493a08b739581ccb96c37229dd4806c",
+    "full_decode_verified": true
+  },
+  {
+    "file": "ppo_seed0_world10042.mp4",
+    "source": "runs/demo_heldout_500k/ppo_cnn_500k/seed0/step_500000/world_10042.npz",
+    "source_sha256": "d13427c9ecf7e77c89cce3fa6046286b29c1693ac99e205d9f3398bf54c85675",
+    "method": "ppo_cnn_500k",
+    "seed": 0,
+    "world_seed": 10042,
+    "frames": 453,
+    "duration_s": 45.3,
+    "fps": 10,
+    "resolution": [
+      640,
+      800
+    ],
+    "bytes": 2868505,
+    "sha256": "5cdfc4e83d3272e99fbf1880c67b4d0bcc2683af123e7597010d5d8b766960e4",
+    "full_decode_verified": true
+  },
+  {
+    "file": "dreamer_seed0_world10059.mp4",
+    "source": "runs/heldout_500k/dreamerv3_size12m_r128_crafter_500k/seed0/step_500000/world_10059.npz",
+    "source_sha256": "268ccda0123c6c4de774be0391764651a2a0d7495f2ce865cac04b6056f99202",
+    "method": "dreamerv3_size12m_r128_crafter_500k",
+    "seed": 0,
+    "world_seed": 10059,
+    "frames": 289,
+    "duration_s": 28.9,
+    "fps": 10,
+    "resolution": [
+      640,
+      800
+    ],
+    "bytes": 2303680,
+    "sha256": "eb61a8164ff2927cd72c6e016e29512a6efecee4a330906c0ae41d03a298a7d5",
+    "full_decode_verified": true
+  },
+  {
+    "file": "ppo_seed0_world10059.mp4",
+    "source": "runs/demo_heldout_500k/ppo_cnn_500k/seed0/step_500000/world_10059.npz",
+    "source_sha256": "1fa5b8546dbfccc86f043b5028e55d88675dccb4d3aa31b8e81724110a655aad",
+    "method": "ppo_cnn_500k",
+    "seed": 0,
+    "world_seed": 10059,
+    "frames": 145,
+    "duration_s": 14.5,
+    "fps": 10,
+    "resolution": [
+      640,
+      800
+    ],
+    "bytes": 535446,
+    "sha256": "b34d414a2cf5091649e9a368304897237eaa63126e8f2a50eba2997694067441",
+    "full_decode_verified": true
+  }
+]

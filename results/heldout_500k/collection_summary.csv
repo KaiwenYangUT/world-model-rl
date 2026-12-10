@@ -1,0 +1,4 @@
+method,seed,checkpoint_env_steps,n_episodes,total_env_steps,place_table_successes,terminated,truncated,trajectory_dir
+dreamerv3_size12m_r128_crafter_500k,0,500000,100,18235,84,100,0,runs/heldout_500k/dreamerv3_size12m_r128_crafter_500k/seed0/step_500000
+dreamerv3_size12m_r128_crafter_500k,1,500000,100,16735,72,100,0,runs/heldout_500k/dreamerv3_size12m_r128_crafter_500k/seed1/step_500000
+dreamerv3_size12m_r128_crafter_500k,2,500000,100,20493,90,100,0,runs/heldout_500k/dreamerv3_size12m_r128_crafter_500k/seed2/step_500000

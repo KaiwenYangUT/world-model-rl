@@ -4,12 +4,14 @@ ECE1508 reinforcement learning course project. We compare four reinforcement-lea
 methods on **Crafter**, a 2D Minecraft-like game with sparse rewards and a partial view of
 the world, under the same budget of game steps and the same evaluation code.
 
-**Status (2026-12-03):** preliminary results exist for all three research questions. At 500k
+**Status (2026-12-09):** preliminary results exist for all three research questions. At 500k
 steps DreamerV3 `size12m` matches PPO (93% vs 88% on training worlds, 77% vs 75% on unseen
 worlds; the intervals overlap). Every method now has a 500k run: PPO-LSTM and DQN 3-step reach
 67% on training worlds, plain DQN 25%. Training PPO on more worlds narrows the train–unseen gap
 from +50 points (1 world) to +6 (50 or 500 worlds). Open next: DreamerV3 on more worlds (T39b),
-world-model error on unseen-world games (T15 → T16) and the mechanism runs (P2, P7, P8).
+world-model error on unseen-world games (T15 data complete; T16 analysis pending) and the
+mechanism runs (P2, P7, P8). Shared gameplay and Dreamer prediction-video tools are implemented
+and verified (T17; see [Demo videos](#demo-videos)).
 Full plan, decisions and run log: [PLAN.md](PLAN.md).
 
 **Contents:**
@@ -457,6 +459,10 @@ choice we made, not something to measure) · **closed** (answered; new runs are 
 - **Observed:** sparse-reward DreamerV3 exists only for `size1m` (R10, R12). The main model is
   now `size12m`.
 - **Next:** T34 (Haozhe, setup C): `size12m`, sparse reward, 500k × 3 seeds (~13 h, two nights).
+- **Preparation (2026-12-09):** formal and independent smoke configs, a fresh-run pipeline and
+  a Colab upload notebook are available; training has not started. See
+  [T34 training](#t34-training-local-or-colab). Sparse changes both target reward and success
+  termination; interpret it as that combined setting, not an isolated reward-only intervention.
 - **Question:** with enough capacity, does the reward still matter for DreamerV3 as much as it
   does for PPO (+34 points)?
 
@@ -465,22 +471,60 @@ choice we made, not something to measure) · **closed** (answered; new runs are 
 - **Observed:** every world-model error so far comes from the agent's own replay memory, which
   overlaps its training data.
 - **Next:**
-  - T15 (Haozhe): collect games on the 100 unseen worlds with the final policy.
+  - T15 (Haozhe): complete. All three final size12m 500k policies were collected on the same
+    100 held-out worlds, producing 300 episodes and 55,463 transitions on the RTX 5070 Ti.
+    Small tables, metadata and trajectory checksums are in
+    [results/heldout_500k](results/heldout_500k/collection_summary.csv).
+    Raw trajectories stay under `runs/heldout_500k/`.
   - T16 (Kevin): run `wm_eval` on those games, with recall per achievement type (table vs.
     sapling, wood, ...).
   - Kevin tests the code on `size1m` checkpoints on setup A. The GPU owners run it on their own
     checkpoints, so no checkpoints need to be copied.
-- **Design for T16 (draft, 2026-12-01, to agree with Haozhe before T15 is coded):**
-  - *Data contract for T15.* One `.npz` per episode: `image` [T+1, 64, 64, 3] uint8, `action`
-    [T] int32, `reward` [T] float32, `is_terminal` [T] bool, `world_seed`, `split`, and
-    `unlock` [T] int16 = index in `crafter.constants.achievements` of the achievement first
-    unlocked at that step (−1 if none; from the `first_unlock` info the wrapper already gives).
-    Played with the harness world list (`eval_world_seeds("heldout", 100, 1234)`), so every
-    method's games use the same worlds.
+- **T15/T16 design (collector format implemented 2026-12-09; Kevin's reader pending):**
+  - *T15 implementation (2026-12-09).* `scripts/collect_heldout.py` records games by wrapping
+    the environments used by the shared harness. The policy adapter, map ordering and per-slot
+    episode resets are the same as evaluation. `configs/collect_heldout_dreamer_size12m_500k.yaml`
+    selects one explicit 500k checkpoint and all 100 held-out worlds, with 8 slots and RNG 1234.
+    The games use the original training environment settings. Smaller verification runs use
+    a separate collection YAML.
+  - *Data contract for T15 (schema version 1).* One compressed `.npz` per episode, loadable with
+    `np.load(path, allow_pickle=False)`. For T actions, `image` is [T+1, 64, 64, 3] uint8,
+    `action` is [T] int32, and `reward` is [T] float32. Action i takes image i to image i+1
+    and produces reward i. All steps are recorded, including the final observation.
+    `is_first` [T+1] bool marks only image 0. `is_terminal` and `is_truncated` are [T] bool,
+    identifying true termination and the time limit respectively. End a window at either flag.
+  - *Achievement labels.* `achievement_names` stores the ordered names from
+    `crafter.constants.achievements`; `unlock_mask` [T, 22] bool records every first unlock,
+    derived from the full `info["achievements"]` counts. The draft `unlock` [T] int16 field
+    is retained, with -1 for no unlock, an achievement index for a single unlock, and -2 for
+    multiple simultaneous unlocks. Per-achievement analysis uses `unlock_mask`.
+    Scalar `world_seed`, `split` ("heldout") and `schema_version` (1) complete the file.
+  - *Files and provenance.* Raw trajectories stay under
+    `runs/heldout_500k/<method>/seed<k>/step_500000/world_<world_seed>.npz`.
+    The same directory contains `meta.json` with the source config, checkpoint path and SHA-256,
+    ordered world list, device, code version and status, plus `eval.csv` and
+    `eval_episodes.csv` written by the shared harness. Completed files are published only after
+    compression finishes. An existing output directory is refused to avoid mixing collections.
+    Collection never adds these games to training replay.
+    Keep `n_envs` fixed when reproducing a collection, as policy sampling depends on batch size.
+  - *Required local model files.* Cloning this repository supplies code, configs and result
+    tables. Checkpoints are excluded by CONTRIBUTING rule 4. The collector needs the selected
+    training run's `runs/<source-exp>/<method>/seed<k>/ckpt_steps/step_<n>/` directory, containing
+    `agent.pkl`, `info.json` and `done`, and the matching Dreamer environment. It loads the
+    saved model directly. Training replay files are unnecessary for this collector.
+    To analyze the same policy on another machine, the owner must separately provide that
+    checkpoint and the raw `.npz` trajectories. Under the existing work split, Kevin implements
+    and tests the reader on his own size1m checkpoint, and each model owner runs it locally
+    and shares small analysis CSVs. No checkpoint download is configured in this repository.
+  - *T16 input conversion.* Images are observation-aligned. The reader can prepend zero reward,
+    False terminal and False time-limit flags, and append a dummy final action, to construct
+    Dreamer's observation-aligned sequences. It derives `is_last` from either ending flag.
+    The final action has no successor and must never be scored as a real transition.
+    k=0 in the existing report is pooled over the observed context; it is not a single future step.
   - *Why per-step labels.* DreamerV3's `report` only accepts the agent's own input keys, so the
     achievement label cannot go through the model. The patched report will also return the
     per-step predicted reward (array, not only the summed counts), and `wm_eval` matches it with
-    `unlock` on the host. This needs a small addition to the existing patch
+    `unlock_mask` on the host. This needs a small addition to the existing patch
     (`third_party/PATCHES.md`).
   - *Output.* Next to `wm_error_*.csv`: `wm_recall_by_achievement.csv` with recall at k = 0
     (observed) and k = 1–16 (imagined) per achievement type, with counts, so rare ones (table,
@@ -646,10 +690,10 @@ Machine hours are estimates scaled from measured times.
 |---|---|---|---|---|
 | T31 | P12 | Commit the resume launcher and the figure and summary scripts, with a resume test | – | first |
 | T32 | P7 | `size12m` from scratch to 500k, seed 0; compare with R14 seed 0; confirm R13 seed 2 | ~4.5 h | now |
-| T34 | P8 | `size12m` sparse reward, 500k × 3 seeds | ~13 h | now |
+| T34 | P8 | `size12m` sparse reward, 500k × 3 seeds | ~13 h | configs and local/Colab tools ready; training pending |
 | T35b | P2 | `size12m` sparse with `repval` off (after T34 shows it learns) | ~4.5 h per seed | after T34 |
-| T15 | P9 | Collect unseen-world games with the final `size12m` policy | ~1 h | now |
-| T17 | – | Demo GIFs, including DreamerV3's imagined vs. real frames | – | now |
+| T15 | P9 | Collect unseen-world games with the final `size12m` policy | ~1 h | done: 100 worlds per seed, 3 seeds, 300 episodes |
+| T17 | – | Gameplay MP4s and DreamerV3's imagined vs. real frames | – | done: tools verified on Dreamer and PPO |
 | T41 | P1 | Optional: `size25m`, 250k, 1 seed | ~5 h (guess) | after the scope decision |
 | – | P13 | Move own results to experiment names, English summaries | – | now |
 
@@ -742,6 +786,9 @@ C=configs/dreamer_size1m_r32_100k.yaml
 .venv-sb3/bin/python plots/summarize_results.py --exp main_500k   # also --exp worlds_500k
 .venv-sb3/bin/python plots/tech_tree.py                           # tech-tree depth (P4)
 .venv-sb3/bin/python plots/plot_worlds.py                         # number of worlds (P3)
+# Held-out trajectories, using the CUDA venv for the source model (one seed per invocation)
+.venv-dreamer-cuda/bin/python scripts/collect_heldout.py \
+  --config configs/collect_heldout_dreamer_size12m_500k.yaml --seed 0
 ```
 
 On a GPU setup, use that setup's venv and a CUDA config, for example:
@@ -753,6 +800,150 @@ for s in 0 1 2; do
 done
 ```
 R14 (`dreamer_size12m_r128_cuda_500k_resume`) cannot be reproduced from the repo yet ([P12](#p12)).
+
+## T34 training: local or Colab
+
+T34 uses `configs/ablation_sparse_dreamer_size12m_r128_cuda_500k.yaml`: three fresh seeds,
+500k real environment steps each, size12m, train_ratio 128, batch 16 x 64, float32, 50 training
+worlds. Sparse gives +1 only at the first table placement and ends that episode. Standard
+rewards and this target-only setting have different return scales; compare table success
+against environment steps. Record cloud hardware, but do not use cloud times as matched
+compute-cost results. T32 is a separate standard-reward validity check.
+
+The launcher reuses `train_dreamer.py`, `dreamer_results.py` and `eval_dreamer.py`; it does not
+implement a new training algorithm. With the existing Python 3.11 NVIDIA environment:
+
+```bash
+# Inspect only; no writes or training.
+venv_dreamer/bin/python scripts/run_dreamer_experiment.py \
+  --config configs/ablation_sparse_dreamer_size12m_r128_cuda_500k.yaml --seed 0 --dry-run
+# Independent installation/checkpoint/harness smoke; run on the selected GPU first.
+venv_dreamer/bin/python scripts/run_dreamer_experiment.py \
+  --config configs/smoke_sparse_dreamer_size12m_r128_cuda_2k.yaml --seed 0
+# Formal train -> log conversion -> shared evaluation. Repeat separately for seeds 1 and 2.
+venv_dreamer/bin/python scripts/run_dreamer_experiment.py \
+  --config configs/ablation_sparse_dreamer_size12m_r128_cuda_500k.yaml --seed 0
+```
+
+Existing run/results directories are refused before training, preventing upstream's implicit
+checkpoint restoration. If training completed but evaluation failed, rerun with `--phase evaluate`.
+The launcher checks the full 0..500k checkpoint grid and records training/evaluation status
+separately in `execution.json`, together with GPU, dependency, source and config provenance.
+The normal `meta.json` and shared evaluation schemas remain unchanged.
+
+For Colab, prepare a source snapshot without committing or pushing:
+
+```bash
+python scripts/package_colab.py
+```
+
+Open `runs/colab_t34/train_t34_colab.ipynb` using Colab's **Upload notebook**, select a GPU,
+and follow its cells to upload `runs/colab_t34/t34_colab_source.zip`. The source notebook is
+[`notebooks/train_t34_colab.ipynb`](notebooks/train_t34_colab.ipynb). The archive includes the
+pinned upstream working-tree source with the already-applied report patch; do not apply it twice.
+It includes current uncommitted project code, a file-hash manifest and the small Random reference
+used by the existing summarizer. It excludes Git history, model weights, raw runs, virtual
+environments and private experiment folders. No cloud access or upload happens when packaging.
+
+The notebook is an unattended entry: select a GPU, choose **Run all**, authorize Drive and
+select the new source zip at startup. It remembers the source zip in Drive and automatically
+installs the isolated Python 3.11 NVIDIA environment, performs the separate 2k smoke check,
+trains/evaluates/saves seeds 0, 1 and 2 in order, then summarizes. No RUN toggles or seed edits
+are required. After full success it calls Colab's `runtime.unassign()` to release the runtime.
+This follows the [official runtime API](https://github.com/googlecolab/colabtools/blob/main/google/colab/runtime.py).
+
+The same automatic queue can be started in the local Dreamer environment:
+
+```bash
+venv_dreamer/bin/python scripts/run_t34.py --backup-dir /path/to/private/t34-backups
+```
+
+`configs/t34_pipeline.yaml` describes the queue; scientific hyperparameters remain in the
+formal/smoke experiment configs. The queue uses the existing single-seed launcher. Complete
+step-agent checkpoints are copied every five minutes; a full stopped-run archive is saved
+after training and again after evaluation. Validated small result copies and `complete.json`
+markers are published only after completion. Progress/errors are in `progress.json` in the
+backup folder. Evaluation gets one automatic retry; a failed smoke stops the formal queue.
+
+After runtime termination, reconnect and Run all again. Completed seed results are verified
+and restored without retraining or downloading model archives. Completed training with pending
+evaluation is restored and evaluated. An incomplete training attempt is preserved under
+`incomplete_attempts/` in the backup folder and `runs/t34_incomplete/` locally, then restarted
+fresh. The queue never treats an agent-only backup as a replay-consistent training restore.
+Configuration/model-source mismatches and corrupted completed backups stop the queue rather
+than silently mixing results. Run only one queue against a backup folder at a time.
+
+The queue cannot reconnect a terminated Colab VM or bypass runtime limits. An AI Pro account
+does not guarantee uninterrupted execution after closing the browser. Colab can terminate
+runtimes and Drive has I/O limits; see the
+[official FAQ](https://research.google.com/colaboratory/faq.html).
+Python environment setup follows [uv's environment documentation](https://docs.astral.sh/uv/pip/environments/).
+The tool/config checks are local; actual Colab installation, GPU memory and the 2k smoke run
+must still be verified on the allocated runtime. No T34 training result is claimed yet.
+
+After all three seeds complete, the queue runs
+`plots/summarize_results.py --exp ablation_sparse_size12m_cuda_500k` and saves both summary
+files to the backup folder. Small per-seed results are also available there separately.
+Final remains the last two shared-harness checkpoints pooled across all three seeds. Keep
+checkpoints/replay/raw logs under ignored `runs/` or private cloud storage.
+The summarizer's historical `gate_a_return` compares against the Standard-reward Random
+reference and is not a valid T34 reward-setting comparison; use the success curves and rates.
+
+## Demo videos
+
+T17 uses existing checkpoints and saved games; no additional training is needed. Videos are
+selected illustrations, not estimates of performance. Source configs and the original sampling
+policy are retained. The two gameplay methods use the same maps, but choose their own actions.
+
+- `scripts/collect_heldout.py` now accepts Dreamer and SB3 training configs. It reuses the same
+  recording wrapper, shared harness and schema version 1 described in P9. The PPO demo config
+  collects only 8 fixed held-out worlds with 8 slots (seed 0); it does not replace the formal
+  100-world Dreamer dataset or the main last-two-checkpoint evaluation. PPO-LSTM and DQN loading
+  use the existing SB3 adapter; their checkpoints are needed separately to record their videos.
+- `scripts/make_demo.py` exports complete `.npz` episodes without loading a policy. It reads
+  model/world information from the collection metadata and annotates actions, rewards,
+  achievements and the ending reason. It retains the initial and final observations.
+- `scripts/imagine_demo.py` loads the Dreamer checkpoint that produced a recording and reuses
+  the pinned upstream `Agent.report` open-loop video (`third_party/dreamerv3/dreamerv3/agent.py`,
+  lines 281–315). Each clip initializes a fresh model state: 16 recorded pictures provide context,
+  then 16 future pictures are predicted using the **recorded actions**. The first half is labeled
+  observed reconstruction; only the second half is future prediction. This is action-conditioned
+  prediction, not a rollout with newly sampled imagined actions. Each window must fit within one
+  episode. Inference uses batch size 1, replay context 0 and report length 32; it does not load
+  replay or update/save model weights. These diagnostic overrides do not change the network.
+  The configured verification changes future real pictures and checks that model outputs stay
+  identical with a fixed report RNG seed. It also checks every displayed real frame against the
+  source recording. No new third-party patch is needed, and this tool does not implement T16's
+  per-achievement error analysis.
+
+Install the optional video dependencies **separately in each exporting environment**. A system
+`ffmpeg` is used if available; otherwise `imageio-ffmpeg` supplies its binary. On this Linux
+setup the local environments are `venv_baseline` and `venv_dreamer`; substitute the matching
+environment paths on other machines:
+
+```bash
+uv pip install --python venv_baseline/bin/python -r requirements-demo.txt
+uv pip install --python venv_dreamer/bin/python -r requirements-demo.txt
+venv_baseline/bin/python scripts/collect_heldout.py \
+  --config configs/collect_heldout_ppo_500k.yaml --seed 0
+venv_baseline/bin/python scripts/make_demo.py --config configs/demo_gameplay.yaml
+venv_dreamer/bin/python scripts/imagine_demo.py --config configs/demo_imagination.yaml
+```
+
+For environments with pip, `python -m pip install -r requirements-demo.txt` is also sufficient.
+The gameplay config also requires the existing seed-0 Dreamer collection from P9. Video choices,
+playback speed and enlargement are in the demo YAML files; `start_frame` is a zero-based index
+in the recorded pictures. The example prediction window starting at frame 74 includes the table
+placement at frame 98 in its predicted half. At 4 pictures/s each 32-frame comparison lasts 8 s;
+this slower playback is for inspection, not a timing measurement.
+
+Outputs default to `runs/demos/{gameplay_500k,imagination_500k}/`, with `meta.json` and a
+`manifest.json` recording input/output SHA-256, frame counts, sizes and decode verification.
+Each MP4 is fully decoded and its frame count checked before it is published. Existing output
+directories are refused; use `--output-dir` with a fresh directory for another export. Small
+copies of the verified manifests and the PPO audit are in [results/demos](results/demos/README.md).
+The full records, checkpoints and MP4s are local; no shared download location is configured yet.
+Branch and artifact sharing are deferred until the team decides how to distribute them.
 
 ## Acknowledgements
 AI coding assistants were used to help with parts of the implementation.
