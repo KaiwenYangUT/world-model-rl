@@ -5,13 +5,14 @@
 > Statuses: `todo` · `in progress` · `done` · `blocked`.
 
 ## Current status
-- **Date:** 2026-12-10
+- **Date:** 2026-12-12
 - **Stage:** Stage 4. Preliminary results exist for RQ1–RQ3. DreamerV3 `size12m` (ratio 128, standard reward) matches PPO at 500k: **93.3% / 77.0%** vs **88.0% / 75.0%** place-table success (train / held-out, intervals overlap). `size1m` stays near random at 500k (1.7% / 3.0%).
 - **Where the plan lives:** README [Problem log](README.md#problem-log) (P1–P20, each with observed → hypothesis → tried → status → alternative → new problems), [Experiment map](README.md#experiment-map) (E1–E8), [Model scope](README.md#model-scope-start-broad-then-trim) and [Plan and work split](README.md#plan-and-work-split). Every task below names its problem ID.
 - **How we work:** each person owns a set of problems end to end on their own machine (design, code, test, run, analysis, problem-log update). Everyone is welcome to add their own ideas as new problem entries. Jobs over one night on the M2 Max go to a GPU; `size12m` work goes to the fastest GPU (setup C). Each comparison stays on one setup.
 - **Focus:** design and analysis over raw compute (setup A is far slower than the GPU setups). No internal deadlines.
 - **Running (setup A):** nothing. T33 (R17–R19) and T39 PPO (R20–R23) are done; the recovery helper found no crashed runs.
-- **Next actions:** T15 collection and T17 demos are complete locally. T34's local/Colab queue now automatically runs smoke, all three seeds, evaluation, backups and summary; target-runtime installation/2k verification and actual 500k training remain. Kevin implements the T16 trajectory reader for schema version 1 (README P9), then the model owners run the prediction-error analysis locally. T39b (Xi or Haozhe: DreamerV3 on 50 vs 500 worlds) and report §4.1, §4.2 and §5 remain.
+- **Latest completed runs (setups C/D):** T32 seed 0 (R24) and all three T34 seeds (R25, Colab L4/setup D) completed training and shared evaluation. Imported result checksums, original summaries and all 15,300 Sparse evaluation games passed consistency checks. Final Sparse success is 100% train / 87% held-out. Models, archives and raw logs stay under ignored runs/.
+- **Next actions:** use R25's reward-setting analysis in RQ1/E5 and its held-out result as supporting RQ2 evidence. T35b's learning prerequisite is satisfied; agree the matched baseline/setup before mechanism training, and do not infer reward-prediction accuracy from policy success. Resolve the separate R13 seed-2 provenance question; do not replace the three-seed main result with R24's single seed. Kevin implements the T16 trajectory reader, then model owners run prediction-error analysis locally. T31 tooling, T39b (Xi or Haozhe) and report §4.1, §4.2 and §5 remain.
 - **Scope (P14):** no fixed review date. We keep exploring and decide together which results get report space once the 500k and mechanism runs are in. Trimming only decides report space: every result stays in the repo, and trimmed ones get 1–2 sentences in the report. Current proposal for the main figure: PPO, PPO-LSTM, DQN 3-step, DreamerV3 `size12m`.
 - **Blockers:** T16's trajectory reader is not implemented in the repo yet. T15 collection and T17 demo tools are complete locally; artifact sharing is pending. Historical P12 remains as recorded in the README.
 - **Course deadlines:**
@@ -439,7 +440,7 @@ ECE1508_RL_Project/
 | T17 | ★ Demo video tool (incl. Dreamer imagined-vs-real) | `make_demo.py`, `imagine_demo.py` | T06 | 4 h | **yes** | done (2026-12-09: shared tools, 8 PPO games, 4 full-episode MP4s and 3 prediction comparisons; verified on Dreamer/PPO, videos local) | Haozhe |
 | T18 | ★ TA update note (§10) | email text | T04 | 1 h | **yes** | todo | |
 | T19 | ★ README with exact reproduction commands (kept current) | `README.md` | ongoing | ongoing | **yes** | in progress (first version 2026-11-05) | Kevin |
-| T20 | Stage 4 main runs (4 methods × 3 seeds) | `results/main` | T08, T11–T14, gate | 1–2 weeks of nights | split by machine | ongoing (Haozhe completed PPO CNN 500k × 3 seeds; DreamerV3 1M ratio 128 500k × 3; DreamerV3 12M ratio 128 continued 250k→500k × 3) | Haozhe (PPO/Dreamer subset) |
+| T20 | Stage 4 main runs (4 methods × 3 seeds) | `results/main`, `results/main_500k`, `results/haozhe_stage2` | T08, T11–T14, gate | 1–2 weeks of nights | split by machine | done (audited 2026-12-11: PPO, PPO-LSTM, DQN and Dreamer size12m all have 3 seeds at 500k; DQN 3-step also complete; T16/T35/report work remain separate) | Kevin / Haozhe (method subsets) |
 | T21 | Ablation runs (reward sparsity) | `results/ablation` | T20 setup | compute | split by machine | done for PPO and DreamerV3 ratio 128 (3 seeds each) | Kevin |
 | T22 | ★ Report skeleton + related work | report draft | – | ongoing | **yes** | in progress (skeleton in `report/REPORT.md`) | Kevin |
 | T23 | CUDA path on the RTX 3070 | machine check and run verification | T11 | 2–4 h | yes | done (WSL2 CUDA verified) | Codex (RTX 3070) |
@@ -451,9 +452,9 @@ ECE1508_RL_Project/
 | T29 | Sparse-reward DreamerV3 size1m, ratio 128, CUDA, 250k × 3 seeds | `results/ablation_sparse_cuda_250k`, two figures | T23 | see run records | no | done (2026-11-12) | Codex (RTX 3070) |
 | T30 | Matched 250k × 3-seed standard-reward DreamerV3 run in the GPU test copy | `results/standard_cuda_250k`, two figures | T29 | see run records | no | done (2026-11-12) | Codex (RTX 3070) |
 | T31 | P12: commit the `size12m` resume launcher + figure/summary scripts, with a resume test | code in `scripts/`, `plots/` | – | 2–3 h | yes | todo | Haozhe |
-| T32 | P7: `size12m` from scratch to 500k, seed 0, vs R14 seed 0; confirm R13 seed 2; one CUDA lock + `compute_dtype` in configs | run + comparison | – | ~4.5 h GPU (guess) | yes | todo | Haozhe (C) |
+| T32 | P7: `size12m` from scratch to 500k, seed 0, vs R14 seed 0; confirm R13 seed 2; one CUDA lock + `compute_dtype` in configs | run + comparison | – | 4.41 h train + 20.85 min eval (R24) | yes | in progress (2026-12-10: R24 training, evaluation and comparison complete, 93%/85% vs R14 seed-0 96%/81%; historical seed-2 provenance remains) | Haozhe (C) |
 | T33 | P6: PPO-LSTM, DQN and DQN 3-step to 500k × 3 seeds | 500k rows for E1 | – | ~4 h with eval (M2 Max) | yes | done (2026-12-01: R17–R19, `results/main_500k/`; README P6) | Kevin (A) |
-| T34 | P8: `size12m` sparse reward, 500k × 3 seeds | E5 at the main model size | – | ~13 h GPU (guess) | yes | in progress (2026-12-10: unattended local/Colab queue prepared and simulated; actual GPU smoke/training pending) | Haozhe (C or recorded Colab setup) |
+| T34 | P8: `size12m` sparse reward, 500k × 3 seeds | E5 at the main model size | – | 6.37–6.38 h train + 19.9–23.4 min shared eval per L4 seed | yes | done (2026-12-10: R25 all seeds imported and verified; 100%/87% final success, analysis + per-seed table + figure; C/D setup caveat recorded) | Haozhe (L4 Colab, setup D) |
 | T35 | P2: `repval`-off sparse runs. T35a `size1m` 250k × 3 vs R12 (same setup B); T35b `size12m` after T34 | E8 | T34 for T35b | 3.5 h (B) / 4.5 h per seed (C) | yes | todo | Xi (T35a), Haozhe (T35b) |
 | T36 | P10: per-seed curves + full-run AUC for every run in `plots/` | figures, tables | – | 0.5 day | yes | todo | Xi |
 | T37 | P11, P5: compute-cost table, all four methods, 50k steps each, one machine (setup B); `size12m` 8 GB memory test first | `results/timing/` GPU table | – | ~1 h GPU | yes | todo | Xi (B) |
@@ -496,6 +497,30 @@ Newest entry first. Template:
 - Issues / blockers: ...
 - Next: ...
 ```
+
+### 2026-12-12 — Portable comparison figures and generated result explanations
+- Completed: both comparison figures regenerate using shared configuration and CSV/JSON files only. The T32 script exposes optional --verify-local-run for the original source/checkpoint inventory; default validation reports that local-model verification was not requested instead of claiming it was performed.
+- Result explanations now derive success rates, differences, full-curve averages and first-50% crossings from the same computed rows as their tables. Regenerated metric CSVs and all original per-seed result files are byte-for-byte unchanged.
+- Verification: all 64 repository tests passed, including regenerating both figures in a temporary project without runs/, notebooks or third-party model code, and checking that altered metrics update the numerical prose. Project documentation links resolve. No training or new evaluation games were needed.
+
+### 2026-12-11 — Task and result consistency checks — Linux
+- Verified: R25 has 15,300 shared-evaluation episodes across three seeds; final successes are 300/300 train and 261/300 held-out. R24 has 5,100 episodes and a complete 51-checkpoint evaluation grid. Result checksums, episode/aggregate consistency and fixed world ordering pass. T17's seven video files match their manifests.
+- Main training: PPO, PPO-LSTM, DQN, DQN 3-step and Dreamer size12m each have three seeds at 500k with both final checkpoints evaluated. T20 is complete; numerical prediction analysis, mechanism experiments and report/presentation remain separate tasks.
+- Validation: 62 repository tests passed. Report source links are registered; unwritten sections retain their existing writing status.
+
+### 2026-12-10 — T34/R25 completion and reward-setting comparison — Colab L4
+- Completed: three fresh size12m Sparse seeds at 500k, with 51 shared-evaluation checkpoints and 5,100 games each. Training/evaluation statuses, config/source fingerprints, imported result checksums, episode aggregates and fixed world order passed verification.
+- Results: final (490k + 500k, 300 games/split) success is 100% train / 87% held-out, versus historical Standard R14's 93.3% / 77%. Sparse held-out results by seed are 92/83/86%. Every Sparse seed first crosses 50% success at 40k–50k; fresh Standard R24 seed 0 crosses at 150k/200k (train/held-out).
+- Artifacts: original small CSV/JSON results and derived comparison tables/interpretation are in results/ablation_sparse_size12m_cuda_500k/. Regenerate figures/ablation_sparse_size12m_cuda_500k/reward_comparison.png using plots/compare_reward_size12m.py. Models, original archives and raw logs remain under ignored runs/.
+- Measurements: L4 training took 6.37–6.38 h and shared evaluation 19.9–23.4 min per seed. These are run records, not matched compute benchmarks.
+- Interpretation: reward and success termination change together, and the Standard and Sparse runs use different GPU setups. The single fresh Standard curve is supporting evidence; retain the original three-seed main comparison. T34 closes the missing size12m reward-setting experiment, not T16 prediction accuracy or the T35b mechanism question. A matched mechanism setup remains to be decided.
+
+### 2026-12-10 — T32/R24 completion and seed-0 comparison — Linux
+- Verified: launcher training/evaluation both completed without errors. All 51 agent checkpoints from 0 to 500k have complete markers and matching metadata; 5,100 shared-harness episodes match aggregate success/return tables and identical per-split world order across the compared runs. Configuration matches R14 except experiment namespace; config hash and all recorded Python-source hashes still match. Training 15,875.27 s (4.41 h), shared evaluation 1,250.90 s (20.85 min); run records only, not a matched compute benchmark.
+- Result: final pools 490k and 500k, n=100 games/split per run. Fresh train/heldout success 93% [86.3,96.6] / 85% [76.7,90.7]; R14 seed 0 96% [90.2,98.4] / 81% [72.2,87.5]. Fresh reaches high task success independently; no equivalence or causal resume claim. Fresh training return is lower (6.18 vs 7.18); heldout returns 6.13 vs 6.27.
+- Curves: full 0–500k normalized success AUC is 62.86%/53.36% fresh and 60.34%/51.85% historical (train/heldout). Historical R13 points stop strictly before the restored 247,020-step checkpoint; R14 then supplies the continued branch, avoiding overlap with R13's later 250k endpoint. No smoothing or new evaluations.
+- Deliverables: existing summary tool generated `summary.csv/md`; `plots/compare_scratch_resume.py` generates comparison CSV/Markdown, provenance/validation JSON and one 2×2 success/return figure under experiment-named results/figures directories. Figure visually checked. Original configs/evaluation tables/checkpoints/logs unchanged; no additional training, commit or push.
+- Status: T32 training/evaluation/comparison complete; keep the task in progress solely because R13 seed-2 history remains unconfirmed. Cross-setup precision/version issues are also not resolved by this one-run check. Preserve the original three-seed headline and use R24 as supporting evidence; no automatic seed-1/2 reruns.
 
 ### 2026-12-10 — T34 unattended local/Colab queue — Linux
 - Completed: replaced manual notebook RUN toggles and seed changes with a single execution cell and `scripts/run_t34.py`. The operational YAML queues the existing 2k smoke, three independent 500k seeds, shared evaluation, backups and the existing summarizer; scientific configurations and training/evaluation code are unchanged.

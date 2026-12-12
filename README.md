@@ -4,13 +4,15 @@ ECE1508 reinforcement learning course project. We compare four reinforcement-lea
 methods on **Crafter**, a 2D Minecraft-like game with sparse rewards and a partial view of
 the world, under the same budget of game steps and the same evaluation code.
 
-**Status (2026-12-09):** preliminary results exist for all three research questions. At 500k
+**Status (2026-12-12):** preliminary results exist for all three research questions. At 500k
 steps DreamerV3 `size12m` matches PPO (93% vs 88% on training worlds, 77% vs 75% on unseen
 worlds; the intervals overlap). Every method now has a 500k run: PPO-LSTM and DQN 3-step reach
 67% on training worlds, plain DQN 25%. Training PPO on more worlds narrows the train–unseen gap
 from +50 points (1 world) to +6 (50 or 500 worlds). Open next: DreamerV3 on more worlds (T39b),
 world-model error on unseen-world games (T15 data complete; T16 analysis pending) and the
-mechanism runs (P2, P7, P8). Shared gameplay and Dreamer prediction-video tools are implemented
+mechanism runs (P2) and historical provenance/setup checks (P7). The size12m Sparse experiment
+is complete (T34/R25): 100% train / 87% unseen success, with earlier target learning under the
+combined reward/termination setting ([P8](#p8)). Shared gameplay and Dreamer prediction-video tools are implemented
 and verified (T17; see [Demo videos](#demo-videos)).
 Full plan, decisions and run log: [PLAN.md](PLAN.md).
 
@@ -75,6 +77,7 @@ Only the machine, the library versions and the wall-clock time differ between ru
 | **A** | Kevin | MacBook Pro M2 Max, 32 GB, macOS | SB3 2.9.2 + torch 2.15 (MPS); JAX 0.4.33 CPU, fp32 | model-free runs (minutes to ~1 h each); DreamerV3 only `size1m`, ~4.6 h per 100k steps at ratio 128 |
 | **B** | Xi | RTX 3070 (8 GB), WSL2 Ubuntu 24.04 | JAX 0.4.33 CUDA 12, **bf16** | DreamerV3 `size1m` (~0.8 h per 250k steps); `size12m` memory untested |
 | **C** | Haozhe | NVIDIA GPU (RTX 5070 Ti per Haozhe's notes; not recorded in `meta.json`), Linux, 24 CPUs | SB3 2.9.2 + torch 2.11 (CUDA 12.8); JAX 0.6.2 CUDA 12, **fp32** | DreamerV3 `size12m` (~2.2 h per 250k steps), PPO (~3 min per 500k) |
+| **D** | Haozhe (Colab) | NVIDIA L4, 23,034 MiB VRAM, Linux, 12 logical CPUs, ~53 GiB RAM | Python 3.11.18; JAX 0.6.2 CUDA, **fp32** | T34 `size12m` Sparse, ~6.37–6.38 h per 500k seed; run records, not a compute benchmark |
 
 ### Runs
 Training time is per seed and excludes evaluation. All runs start from scratch unless noted.
@@ -104,13 +107,17 @@ Training time is per seed and excludes evaluation. All runs start from scratch u
 | R21 | PPO, **10** training worlds | standard | 500k | 3 | A | 0.08 h | `worlds_ppo_cnn_pool10_500k` | `results/worlds_500k/ppo_cnn_pool10` |
 | R22 | PPO, **50** training worlds (the default; R16's settings on setup A) | standard | 500k | 3 | A | 0.08 h | `worlds_ppo_cnn_pool50_500k` | `results/worlds_500k/ppo_cnn_pool50` |
 | R23 | PPO, **500** training worlds | standard | 500k | 3 | A | 0.08 h | `worlds_ppo_cnn_pool500_500k` | `results/worlds_500k/ppo_cnn_pool500` |
+| R24 | DreamerV3 `size12m`, ratio 128, T32 fresh-run check | standard | 500k | 1 (seed 0) | C | 4.41 h | `dreamer_size12m_r128_cuda_500k_scratch` | `results/standard_size12m_scratch_cuda_500k` |
+| R25 | DreamerV3 `size12m`, ratio 128, T34 reward-setting comparison | sparse | 500k | 3 | D | 6.37–6.38 h | `ablation_sparse_dreamer_size12m_r128_cuda_500k` | `results/ablation_sparse_size12m_cuda_500k` |
 
 Configs are in `configs/<name>.yaml`. R11–R12 use bf16 and JAX 0.4.33, while R13–R15 use fp32
 and JAX 0.6.2. R14 continues training from R13's checkpoint and replay memory instead of
 starting from scratch ([P7](#p7)).
 
 ### Experiment map
-Each experiment changes one factor and keeps the rest fixed. Runs are listed by ID.
+Experiments are grouped by their intended comparison; runs are listed by ID. E5 changes both
+reward and success termination. Cross-setup comparisons are labeled and do not establish an
+isolated causal effect or compute-efficiency ranking.
 
 | Experiment | Question | Factor changed | Held fixed | Runs | Status |
 |---|---|---|---|---|---|
@@ -118,9 +125,9 @@ Each experiment changes one factor and keeps the rest fixed. Runs are listed by 
 | **E2** Step budget | RQ1 | 100k / 250k / 500k / 1M | method, reward | PPO: R1, R16, R5. DreamerV3 `size1m`: R9, R11, R15 | done |
 | **E3** DreamerV3 train ratio | RQ1, RQ3 | 32 / 64 / 128 | `size1m`, 100k, standard | R7, R8, R9 | closed: ratio 128 is the setting we keep |
 | **E4** DreamerV3 model size | RQ1, RQ3 | `size1m` / `size12m` (/ `size25m`) | ratio 128, standard | R11 + R15 vs R13 + R14 | done; `size25m` optional ([P1](#p1)) |
-| **E5** Reward ablation | RQ1 | standard / sparse | method, budget | PPO: R1 vs R6. `size1m`: R9 vs R10, R11 vs R12 | missing at `size12m` ([P8](#p8)) |
+| **E5** Reward ablation | RQ1 | standard / sparse (reward + success termination) | method, budget, training flags, shared eval | PPO: R1 vs R6. `size1m`: R9 vs R10, R11 vs R12. `size12m`: R14 vs R25, R24 seed-0 curve check | size12m complete; R14/R24 setup C vs R25 setup D ([P8](#p8)) |
 | **E6** Number of training worlds | RQ2 | 1 / 10 / 50 / 500 worlds | PPO, 500k, setup A | PPO: R20–R23. DreamerV3: planned (T39b) | PPO done; DreamerV3 planned ([P3](#p3)) |
-| **E7** World-model error vs. horizon | RQ3 | imagination horizon k = 0–16 | per run | `wm_eval` on the replay memory of R7–R15 | unseen-world games still missing ([P9](#p9)) |
+| **E7** World-model error vs. horizon | RQ3 | imagination horizon k = 0–16 | per run | `wm_eval` on the replay memory of R7–R15; T15 held-out records ready | unseen-world data complete; numerical analysis pending T16 ([P9](#p9)) |
 | **E8** How the reward reaches the policy | RQ3 | `repval` loss on / off | sparse reward | R12 vs planned run | planned ([P2](#p2)) |
 
 ## Results
@@ -160,11 +167,17 @@ tell whether the setup or the seed caused it, so each comparison stays on one se
 | PPO (R1 vs R6) | 250k | A | 62.0% / 52.0% | **96.0%** / **82.3%** |
 | DreamerV3 `size1m`, ratio 128 (R9 vs R10) | 100k | A | 0% / 0% (1 seed) | 17.7% / 17.0% |
 | DreamerV3 `size1m`, ratio 128 (R11 vs R12) | 250k | B | 13.0% / 10.3% | 42.7% / 38.3% |
-| DreamerV3 `size12m` | 500k | C | 93.3% / 77.0% (R14) | **not run yet** ([P8](#p8)) |
+| DreamerV3 `size12m` | 500k | C (Standard) / D (Sparse) | 93.3% / 77.0% (R14) | **100.0% / 87.0%** (R25; [analysis](results/ablation_sparse_size12m_cuda_500k/reward_comparison.md)) |
 
 Earlier tables for R11–R12 used only the exact 250k checkpoint (13.3% / 8.7% and 50.0% / 46.7%).
 Here they use the same pooling as every other row. The sparse task also ends the episode at the
 first table, so the ablation changes both the reward and when episodes end.
+R25 uses the same recorded Dreamer flags, JAX 0.6.2, fp32 and evaluation protocol as R14/R24,
+but a different GPU. Each Sparse seed first reaches 50% train and held-out success at 40k–50k
+steps. Fresh Standard seed 0 (R24) reaches those thresholds at 150k / 200k; this complete-curve
+check has one Standard seed. Final held-out Sparse success is 92% / 83% / 86% by seed. These
+are existing-run observations, not a matched-hardware causal test. Do not compare Standard
+and Sparse returns or R14's partial-range AUC with R25's full-run AUC.
 
 ### Number of training worlds (E6, PPO, 500k, setup A)
 "Training worlds" are each run's own worlds (0 to N−1), so that column measures different worlds
@@ -187,6 +200,11 @@ Source: `results/worlds_500k/gap_by_worlds.md` (`plots/plot_worlds.py`).
     41% / 39%. PPO has the higher Crafter score, the average over all 22 achievements (8.7 vs 7.7).
   - DreamerV3 `size1m` does not learn the table with the standard reward, even at 500k. For the
     small model the limit is its size, not the step budget ([P1](#p1)).
+  - T34 (R25) completes the reward-setting experiment at `size12m`: Sparse reaches 100% / 87%
+    final success and learns the target early in all three seeds. The uninterrupted seed-0
+    comparison with R24 also favors Sparse per game step; hardware differs. This supports
+    target-focused learning under the combined reward/termination setting, not a claim about
+    compute time or world-model prediction quality ([P8](#p8)).
   - Memory (PPO-LSTM) does not help, at 250k or at 500k (67% / 58% vs PPO's 81% / 74% on the
     same setup, R22). It also goes less far down the tech tree (wood pickaxe 18% vs 39%). Plain
     DQN is unreliable across seeds (one of three seeds still at 0% at 500k), and 3-step returns
@@ -234,6 +252,11 @@ figure 6).
 (43% vs 13% on training worlds).
 ![Standard vs sparse reward, DreamerV3 size1m at 250k](figures/standard_vs_sparse_cuda_250k_place_table.png)
 
+DreamerV3 `size12m`, T34 reward setting: full fresh seed-0 learning curves above, three-seed
+final results below. [Interpretation and source audit](results/ablation_sparse_size12m_cuda_500k/reward_comparison.md).
+
+![Standard vs sparse reward setting, DreamerV3 size12m at 500k](figures/ablation_sparse_size12m_cuda_500k/reward_comparison.png)
+
 **5. World model, `size1m` vs `size12m`.** Reward-prediction error vs. how far ahead the model
 imagines. `size12m` catches more achievement rewards at every horizon.
 ![World-model error, size1m vs size12m](figures/haozhe_stage2_crafter_standard_reward_500k/08_world_model_comparison.png)
@@ -269,7 +292,7 @@ choice we made, not something to measure) · **closed** (answered; new runs are 
 | [P5](#p5) | Learning per game step vs. per hour of compute | RQ1 | open | T37, T40 (Xi) |
 | [P6](#p6) | Not every method has a 500k run | validity | **solved** | T33 done (Kevin) |
 | [P7](#p7) | Main `size12m` result is a resumed run; GPU setups differ | validity | open | T32 (Haozhe) |
-| [P8](#p8) | Reward ablation not at the main model size | validity | open | T34 (Haozhe) |
+| [P8](#p8) | Reward ablation not at the main model size | validity | experiment complete (R25); cross-setup interpretation qualified | T34 done; P7 setup caveat remains |
 | [P9](#p9) | RQ3 measured on replay memory, not on unseen-world games | validity | open | T15 (Haozhe), T16 (Kevin) |
 | [P10](#p10) | Seed variance is hidden by the "final" number | validity | open (new cases from T33, T39) | T36 (Xi) |
 | [P11](#p11) | Times from different machines are not comparable | validity | open | T37 (Xi) |
@@ -330,8 +353,8 @@ choice we made, not something to measure) · **closed** (answered; new runs are 
 - **Next:**
   - T35a (Xi, setup B): `size1m`, sparse reward, `repval` off, 250k × 3 seeds, compared with R12
     on the same setup.
-  - T35b (Haozhe, setup C): the same at `size12m`, if [P8](#p8) shows that `size12m` learns with
-    the sparse reward.
+  - T35b (Haozhe): the same at `size12m`. T34 now satisfies the learning prerequisite;
+    choose a setup matched to its Sparse baseline (R25 used L4/setup D) before running.
 - **If it works:** success falls to random level without `repval`, and the hypothesis is
   confirmed.
 - **If it fails** (success stays high): the reward predictor must pass the signal during
@@ -447,24 +470,65 @@ choice we made, not something to measure) · **closed** (answered; new runs are 
   - R13 seed 2 started 7 h after seed 1 finished, and its summary mentions a report first written
     for two seeds. It may have been re-run; its data are complete.
 - **Why it matters:** resuming, or the setup itself, could explain part of the main result.
-- **Next:**
-  - T32 (Haozhe): one `size12m` seed from scratch to 500k (~4.5 h), compared with R14 seed 0.
+- **Check completed / remaining:**
+  - T32's fresh 500k seed-0 training, evaluation and comparison are complete (R24, below).
   - Agree on one CUDA lock file for any new comparison, with `compute_dtype` in every config.
   - Haozhe confirms what happened to R13 seed 2.
+- **T32 local setup (2026-12-10):** `configs/dreamer_size12m_r128_cuda_500k_scratch.yaml`
+  uses the same Standard-reward environment, training flags, precision, checkpoint cadence
+  and shared evaluation settings as R14, with a new experiment directory and no restored
+  checkpoint/replay. Run seed 0 only:
+  `venv_dreamer/bin/python scripts/run_dreamer_experiment.py --config configs/dreamer_size12m_r128_cuda_500k_scratch.yaml --seed 0`.
+  Models/logs go to `runs/standard_size12m_scratch_cuda_500k/`; small results go to
+  `results/standard_size12m_scratch_cuda_500k/`. The existing launcher trains, converts logs
+  and evaluates the full checkpoint grid.
+- **T32 result (R24, 2026-12-10):** training and shared evaluation completed: 51 checkpoints
+  and 5,100 games. Final (490k + 500k, 100 games/split) train / heldout success is
+  **93.0% / 85.0%**, versus **96.0% / 81.0%** for historical R14 **seed 0**, not its
+  three-seed aggregate. Both success-interval pairs overlap. The fresh run reaches similarly
+  high task success without a restored checkpoint; this supports main-result validity but
+  does not prove statistical equivalence or isolate a causal resume effect. Training return
+  is lower (6.18 vs 7.18); do not describe all reward/behavior metrics as identical.
+  The complete curves cross and fluctuate. Their normalized full 0–500k success AUCs are
+  62.86% / 53.36% (fresh train / heldout) and 60.34% / 51.85% (historical).
+  Historical AUC uses R13 strictly before the 247,020-step restore, then R14; it does not
+  integrate R14's partial range alone or include the discarded initial branch after restore.
+  See [comparison and interpretation](results/standard_size12m_scratch_cuda_500k/comparison_seed0.md),
+  [source/validation record](results/standard_size12m_scratch_cuda_500k/comparison_validation.json)
+  and [curves](figures/standard_size12m_scratch_cuda_500k/seed0_scratch_vs_continued.png).
+  Regenerate with `venv_baseline/bin/python plots/compare_scratch_resume.py`.
+  Figure regeneration uses the shared CSV/JSON files only. Add `--verify-local-run` only
+  for optional checks of the original local checkpoints and launch sources.
+  No additional training is launched by this summary. R13 seed-2 provenance and cross-setup
+  precision/version questions remain open; T32 is not marked fully closed for that reason.
 - **If it fails** (the from-scratch run differs): re-run all 3 seeds from scratch (~13 h) and
   report those instead.
 
 <a id="p8"></a>
-#### P8. Reward ablation not at the main model size · open
-- **Observed:** sparse-reward DreamerV3 exists only for `size1m` (R10, R12). The main model is
-  now `size12m`.
-- **Next:** T34 (Haozhe, setup C): `size12m`, sparse reward, 500k × 3 seeds (~13 h, two nights).
-- **Preparation (2026-12-09):** formal and independent smoke configs, a fresh-run pipeline and
-  a Colab upload notebook are available; training has not started. See
-  [T34 training](#t34-training-local-or-colab). Sparse changes both target reward and success
-  termination; interpret it as that combined setting, not an isolated reward-only intervention.
-- **Question:** with enough capacity, does the reward still matter for DreamerV3 as much as it
-  does for PPO (+34 points)?
+#### P8. Reward ablation at the main model size · experiment complete
+- **Question:** does a target-focused setting still help `size12m`, which already learns the
+  table with Standard reward? Earlier Sparse experiments used only `size1m` (R10, R12).
+- **Completed (T34/R25, 2026-12-10):** three fresh 500k seeds on Colab L4 (setup D), with
+  51 shared-harness checkpoints and 5,100 games per seed. Imported archive, config, source
+  snapshot and result checksums passed; aggregate tables agree with individual episodes.
+- **Result:** final train / held-out success **100% [98.7,100] / 87% [82.7,90.3]** (300
+  games/split), versus Standard R14's **93.3% / 77%**. Sparse held-out seeds are **92/83/86%**.
+  The remaining train–held-out gap is 13 points. Every Sparse seed first reaches 50% success
+  on each split at 40k–50k steps; fresh Standard seed 0 (R24) takes 150k / 200k. Full 0–500k
+  seed-0 success AUC is 88.80% / 80.90% Sparse versus 62.86% / 53.36% Standard.
+- **Interpretation:** this target-focused setting produces successful behavior earlier and
+  improves final point estimates in the available runs. It changes both reward and success
+  termination. Standard used setup C, Sparse setup D; matching flags/JAX/fp32 do not make
+  this a same-hardware causal test. The fresh full-curve comparison has one Standard seed;
+  the three-seed final comparison retains R14's historical provenance caveat (P7).
+- **Use:** include in RQ1/E5, with held-out performance as supporting RQ2 evidence. T35b's
+  learning prerequisite is satisfied; reward-prediction quality and `repval` causality remain
+  open. Plan any mechanism comparison against this Sparse baseline on a matched setup.
+- **Files:** [analysis and regeneration](results/ablation_sparse_size12m_cuda_500k/reward_comparison.md),
+  [figure](figures/ablation_sparse_size12m_cuda_500k/reward_comparison.png),
+  [import audit](results/ablation_sparse_size12m_cuda_500k/import_validation.json).
+  Model files, raw metrics and the original download remain in ignored `runs/`; only small
+  results, analysis code and figures belong in Git. No additional training was run for analysis.
 
 <a id="p9"></a>
 #### P9. RQ3 measured on replay memory, not on unseen-world games · open
@@ -641,7 +705,7 @@ help with planning, not deadlines.
 
 | Phase | Goal | Problems |
 |---|---|---|
-| 1 | Fix the validity problems that block the main table | ~~P6~~ (done), P7, P12, start P8; ~~P4~~ (done) |
+| 1 | Fix the validity problems that block the main table | ~~P6~~ (done), P7, P12; P8 experiment complete (setup caveat); ~~P4~~ (done) |
 | 2 | Mechanism and new axes | P2, P3 (PPO done), P9, P10, P11 |
 | – | **Scope decision**, by all members (report space only) | P14 |
 | 3 | Whatever is still open, plus anything the review adds | – |
@@ -689,9 +753,9 @@ Machine hours are estimates scaled from measured times.
 | Task | Problem | Job | Machine time (estimate) | Can start |
 |---|---|---|---|---|
 | T31 | P12 | Commit the resume launcher and the figure and summary scripts, with a resume test | – | first |
-| T32 | P7 | `size12m` from scratch to 500k, seed 0; compare with R14 seed 0; confirm R13 seed 2 | ~4.5 h | now |
-| T34 | P8 | `size12m` sparse reward, 500k × 3 seeds | ~13 h | configs and local/Colab tools ready; training pending |
-| T35b | P2 | `size12m` sparse with `repval` off (after T34 shows it learns) | ~4.5 h per seed | after T34 |
+| T32 | P7 | `size12m` from scratch to 500k, seed 0; compare with R14 seed 0; confirm R13 seed 2 | 4.41 h training + 20.85 min eval | R24 training/eval/comparison done; seed-2 provenance pending |
+| T34 | P8 | `size12m` sparse reward, 500k × 3 seeds | 6.37–6.38 h train + 19.9–23.4 min eval per L4 seed | done: R25 imported, validated and compared; 100%/87% final success |
+| T35b | P2 | `size12m` sparse with `repval` off; match the T34 baseline/setup | measure on chosen setup | T34 prerequisite met; not started |
 | T15 | P9 | Collect unseen-world games with the final `size12m` policy | ~1 h | done: 100 worlds per seed, 3 seeds, 300 episodes |
 | T17 | – | Gameplay MP4s and DreamerV3's imagined vs. real frames | – | done: tools verified on Dreamer and PPO |
 | T41 | P1 | Optional: `size25m`, 250k, 1 seed | ~5 h (guess) | after the scope decision |
@@ -852,6 +916,20 @@ trains/evaluates/saves seeds 0, 1 and 2 in order, then summarizes. No RUN toggle
 are required. After full success it calls Colab's `runtime.unassign()` to release the runtime.
 This follows the [official runtime API](https://github.com/googlecolab/colabtools/blob/main/google/colab/runtime.py).
 
+The first code cell is a standalone hardware check (GPU model/total and free VRAM, CPU and
+system RAM); it does not mount Drive, install packages or start an experiment. The remaining
+cells separate Drive authorization, source upload/verification, environment installation and
+the unchanged automatic queue. Each stage reports start/completion/failure and a live heartbeat.
+During training, the status panel shows the current seed, latest logged global training step,
+percentage, observed environment steps/s, elapsed time and current-seed training ETA. The
+read-only `scripts/colab_status.py` observer uses actual `metrics.jsonl` step increments, not
+`fps/policy` (which includes evaluation actions), and never interpolates steps or changes log
+frequency. ETA is unavailable until step updates suffice, is suppressed for stale logs and
+excludes later shared evaluation/backups; it is not a compute-unit sufficiency check.
+Full subprocess stdout/stderr and stage events are kept under Drive
+`world_model_t34/colab_logs/<session>/`; the panel shows only a bounded recent-output preview.
+Use the freshly packaged notebook/ZIP pair; older source ZIPs are prompted for replacement.
+
 The same automatic queue can be started in the local Dreamer environment:
 
 ```bash
@@ -878,12 +956,16 @@ does not guarantee uninterrupted execution after closing the browser. Colab can 
 runtimes and Drive has I/O limits; see the
 [official FAQ](https://research.google.com/colaboratory/faq.html).
 Python environment setup follows [uv's environment documentation](https://docs.astral.sh/uv/pip/environments/).
-The tool/config checks are local; actual Colab installation, GPU memory and the 2k smoke run
-must still be verified on the allocated runtime. No T34 training result is claimed yet.
+For the completed R25 run, Colab installation, the allocated L4 GPU and the 2k smoke stage
+were verified. All three formal seeds finished training and shared evaluation; the final
+models/results package was verified in Drive and downloaded locally with a matching SHA-256.
+See [T34 results and source checks](results/ablation_sparse_size12m_cuda_500k/reward_comparison.md).
 
 After all three seeds complete, the queue runs
 `plots/summarize_results.py --exp ablation_sparse_size12m_cuda_500k` and saves both summary
 files to the backup folder. Small per-seed results are also available there separately.
+The imported result package contains final agent files and result tables. It does not include
+replay or intermediate models; those files are unnecessary for regenerating comparison figures.
 Final remains the last two shared-harness checkpoints pooled across all three seeds. Keep
 checkpoints/replay/raw logs under ignored `runs/` or private cloud storage.
 The summarizer's historical `gate_a_return` compares against the Standard-reward Random

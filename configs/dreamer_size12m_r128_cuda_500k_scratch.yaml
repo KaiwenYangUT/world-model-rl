@@ -1,0 +1,36 @@
+# T32 / P7: seed 0, from scratch to 500k with Standard Crafter reward.
+# Same training/evaluation settings as the historical size12m 500k run.
+# Compare with R14 seed 0; this is a validity check of the main result.
+exp: standard_size12m_scratch_cuda_500k
+method: dreamerv3_size12m_r128_crafter_500k
+
+env:
+  target: place_table
+  reward_mode: crafter
+  length: 10000
+
+ckpt_every_steps: 10000
+eval:
+  n_episodes: 50
+  n_envs: 8
+  rng_seed: 1234
+  splits: [train, heldout]
+
+dreamer_flags:
+  configs: [crafter, size12m]
+  batch_size: 16
+  batch_length: 64
+  # Fresh initialization; no copied checkpoint or replay.
+  run.steps: 500000
+  run.train_ratio: 128
+  run.envs: 4
+  run.eval_envs: 2
+  run.eval_eps: 20
+  run.report_every: 900
+  run.save_every: 600
+  run.log_every: 120
+  replay.size: 100000
+  jax.platform: cuda
+  jax.compute_dtype: float32
+  jax.prealloc: false
+  logger.outputs: [jsonl]

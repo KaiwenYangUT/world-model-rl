@@ -1,0 +1,9 @@
+run,seed,split,range_start,range_end,auc_success,first_checkpoint_at_50pct
+sparse,0,train,0,500000,0.888,40000
+sparse,1,train,0,500000,0.8738,40000
+sparse,2,train,0,500000,0.892,50000
+sparse,0,heldout,0,500000,0.809,40000
+sparse,1,heldout,0,500000,0.7774,50000
+sparse,2,heldout,0,500000,0.8038,40000
+standard_fresh,0,train,0,500000,0.6286,150000
+standard_fresh,0,heldout,0,500000,0.5336,200000
