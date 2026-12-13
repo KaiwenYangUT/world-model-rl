@@ -1,0 +1,13 @@
+{
+  "seed": 0,
+  "checkpoints": [
+    0,
+    10000,
+    20000,
+    30000,
+    40000,
+    50000
+  ],
+  "evaluated": false,
+  "config_sha256": "d15f25bee566e198fe0ab833aac4c32b91fdc57c0af89e203776db31dbb2cae3"
+}

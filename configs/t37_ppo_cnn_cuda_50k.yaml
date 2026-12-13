@@ -1,0 +1,34 @@
+# T37 setup B, standard reward; seed 0, training only.
+exp: t37_setup_b_50k
+method: ppo_cnn
+algo: PPO
+policy: CnnPolicy
+total_steps: 50000
+n_envs: 8
+vec_env: subproc
+device: cuda
+warm_cache: true          # fill the world cache in every env before training (timed separately)
+
+env:
+  target: place_table
+  reward_mode: crafter
+  length: 10000
+
+algo_kwargs:
+  n_steps: 128
+  n_epochs: 4
+  batch_size: 256
+  learning_rate: 2.5e-4
+  clip_range: 0.1
+  vf_coef: 0.5
+  ent_coef: 0.01
+
+eval:
+  every: 10000            # checkpoint interval in env steps (also step 0)
+  n_episodes: 50          # per split; PLAN.md says 20, raised because CIs at n=20 are very wide
+  n_envs: 8               # parallel episodes per evaluate() call
+  rng_seed: 1234          # fixed: same worlds and action-sampling seed for every checkpoint
+  policy: sample
+  device: cpu             # small-batch inference is faster on cpu (T05 rollout times)
+  workers: 8              # checkpoints evaluated in parallel processes
+  splits: [train, heldout]

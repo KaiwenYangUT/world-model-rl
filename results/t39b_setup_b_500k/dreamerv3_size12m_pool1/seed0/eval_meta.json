@@ -1,0 +1,96 @@
+{
+  "started": "2026-12-12T04:20:24-05:00",
+  "command": [
+    "python",
+    "scripts/eval_dreamer.py",
+    "--config",
+    "configs/t39b_size12m_pool1_500k.yaml",
+    "--seed",
+    "0"
+  ],
+  "config_path": "configs/t39b_size12m_pool1_500k.yaml",
+  "config": {
+    "exp": "t39b_setup_b_500k",
+    "method": "dreamerv3_size12m_pool1",
+    "env": {
+      "target": "place_table",
+      "reward_mode": "crafter",
+      "length": 10000,
+      "train_pool": 1
+    },
+    "ckpt_every_steps": 10000,
+    "eval": {
+      "n_episodes": 50,
+      "n_envs": 8,
+      "rng_seed": 1234,
+      "splits": [
+        "train",
+        "heldout"
+      ]
+    },
+    "dreamer_flags": {
+      "configs": [
+        "crafter",
+        "size12m"
+      ],
+      "run.steps": 500000,
+      "run.train_ratio": 128,
+      "run.envs": 4,
+      "run.eval_envs": 2,
+      "run.eval_eps": 20,
+      "run.report_every": -1,
+      "run.save_every": 600,
+      "run.log_every": 60,
+      "replay.size": 100000,
+      "jax.platform": "cuda",
+      "jax.compute_dtype": "bfloat16",
+      "jax.prealloc": false,
+      "logger.outputs": [
+        "jsonl"
+      ]
+    }
+  },
+  "git": {
+    "commit": "7183cd387c3145c8d9415bd29e23006a7f17debb",
+    "dirty": true
+  },
+  "hardware": {
+    "machine": "x86_64",
+    "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "cpu_count": 16,
+    "gpu": "NVIDIA GeForce RTX 3070"
+  },
+  "device": "cuda (jax)",
+  "python": "3.11.14",
+  "packages": {
+    "numpy": "1.26.4",
+    "crafter": "1.8.3",
+    "gymnasium": "1.4.0",
+    "jax": "0.4.33",
+    "jaxlib": "0.4.33"
+  },
+  "load_avg_start": [
+    0.45849609375,
+    0.48779296875,
+    0.50634765625
+  ],
+  "seed": 0,
+  "finished": "2026-12-12T05:17:07-05:00",
+  "wall_clock_s": 3397.55,
+  "load_avg_end": [
+    1.0615234375,
+    1.0498046875,
+    1.015625
+  ],
+  "n_checkpoints": 51,
+  "eval_wall_clock_s": 3342.01,
+  "eval": {
+    "n_episodes": 50,
+    "n_envs": 8,
+    "rng_seed": 1234,
+    "splits": [
+      "train",
+      "heldout"
+    ]
+  }
+}

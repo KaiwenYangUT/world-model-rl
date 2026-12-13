@@ -1,0 +1,96 @@
+{
+  "started": "2026-12-10T16:11:59-05:00",
+  "command": [
+    "python",
+    "scripts/train_sb3.py",
+    "--config",
+    "configs/t37_ppo_lstm_cuda_50k.yaml",
+    "--seed",
+    "0",
+    "--no-eval"
+  ],
+  "config_path": "configs/t37_ppo_lstm_cuda_50k.yaml",
+  "config": {
+    "exp": "t37_setup_b_50k",
+    "method": "ppo_lstm",
+    "algo": "RecurrentPPO",
+    "policy": "CnnLstmPolicy",
+    "total_steps": 50000,
+    "n_envs": 8,
+    "vec_env": "subproc",
+    "device": "cuda",
+    "warm_cache": true,
+    "env": {
+      "target": "place_table",
+      "reward_mode": "crafter",
+      "length": 10000
+    },
+    "algo_kwargs": {
+      "n_steps": 128,
+      "n_epochs": 4,
+      "batch_size": 256,
+      "learning_rate": 0.00025,
+      "clip_range": 0.1,
+      "vf_coef": 0.5,
+      "ent_coef": 0.01,
+      "policy_kwargs": {
+        "enable_critic_lstm": false,
+        "lstm_hidden_size": 128
+      }
+    },
+    "eval": {
+      "every": 10000,
+      "n_episodes": 50,
+      "n_envs": 8,
+      "rng_seed": 1234,
+      "policy": "sample",
+      "device": "cpu",
+      "workers": 8,
+      "splits": [
+        "train",
+        "heldout"
+      ]
+    }
+  },
+  "git": {
+    "commit": "7183cd387c3145c8d9415bd29e23006a7f17debb",
+    "dirty": true
+  },
+  "hardware": {
+    "machine": "x86_64",
+    "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "cpu_count": 16,
+    "gpu": "NVIDIA GeForce RTX 3070"
+  },
+  "device": "cuda",
+  "python": "3.11.14",
+  "packages": {
+    "numpy": "1.26.4",
+    "crafter": "1.8.3",
+    "gymnasium": "1.4.0",
+    "torch": "2.11.0+cu128",
+    "stable_baselines3": "2.9.2",
+    "sb3_contrib": "2.9.2"
+  },
+  "load_avg_start": [
+    2.94677734375,
+    2.30224609375,
+    1.55078125
+  ],
+  "seed": 0,
+  "model_device": "cuda",
+  "finished": "2026-12-10T16:15:18-05:00",
+  "wall_clock_s": 198.75,
+  "load_avg_end": [
+    1.90283203125,
+    2.6484375,
+    1.88427734375
+  ],
+  "env_steps": 50176,
+  "train_wall_clock_s": 111.39,
+  "warmup_s": 51.89,
+  "wall_clock_per_10k_steps_s": 22.2,
+  "train_sps": 450.4,
+  "torch_version": "2.11.0+cu128",
+  "n_train_episodes": 295
+}

@@ -1,0 +1,12 @@
+{
+  "started": "2026-12-13T10:31:49.009301-05:00",
+  "elapsed_s": 362.831808948,
+  "hashes": {
+    "480000": "7778feaec50c9caae65a6661e37b436322742015a1c6b2f084b40eb54a196ed9",
+    "490000": "0c2577173b172b12e9e6b4b9ff481fff585e1dabf7424186010ed74a7ac547ff",
+    "500000": "4ca446941e44b88f0edb3288a2c4837659d2ce3cf2ff65a31de118709323a217"
+  },
+  "episodes": 300,
+  "identical_rows": 300,
+  "identical_place_table": 300
+}

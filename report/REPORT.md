@@ -25,7 +25,7 @@ not mark the corresponding writing complete.
 ## 2. Background and related work · all (one paragraph per method family) · todo
 - Crafter (Hafner, 2021): achievements, tech tree, the published PPO / DreamerV3 numbers.
 - DQN, n-step returns (Kevin); PPO, PPO-LSTM (Kevin); DreamerV3 (Haozhe); world-model
-  evaluation and generalization in procedurally generated games, e.g. Procgen (Xi).
+  evaluation and generalization in procedurally generated games, e.g. Procgen (Cosmo).
 
 ## 3. Setup · Kevin · todo
 - Task: `place_table` target, standard reward, 10,000-step episodes (README, Key terms).
@@ -65,9 +65,9 @@ not mark the corresponding writing complete.
   (joint reward/termination comparison). Discuss the combined reward/success-termination
   intervention and setup C/D difference; do not compare Standard/Sparse returns or claim an
   isolated causal reward effect. The report prose still needs writing.
-### 4.5 Compute cost · Xi · todo
+### 4.5 Compute cost · Cosmo · todo
 - T37 cost table (one machine), T40 wall-clock-matched PPO (P5, P11).
-### 4.6 Seed variance · Xi · todo
+### 4.6 Seed variance · Cosmo · todo
 - T36 per-seed curves and full-run AUC (P10).
 
 ## 5. RQ2: generalization · Kevin · draft
@@ -79,7 +79,7 @@ not mark the corresponding writing complete.
     from the first 10 worlds; 50 vs 500 is within seed noise. With 1 or 10 worlds the gap opens
     early in training and stays; with 50 or 500 it stays within about ±10 points.
   - One world already gives 50% on unseen worlds: the table skill largely transfers.
-  - DreamerV3 counterpart (T39b, Xi or Haozhe): 50 vs 500 worlds first.
+  - DreamerV3 counterpart (T39b, Cosmo): [1 / 10 / 50 / 500 worlds](../figures/t39b_worlds.png), with the 490k sensitivity in [P3](../README.md#p3).
 - Note: random play scores higher on unseen worlds (4.5% vs 2.0%), so "unseen" is not "harder".
 
 ## 6. RQ3: world-model reliability
@@ -90,7 +90,7 @@ not mark the corresponding writing complete.
   Neither completion supplies T16's held-out numerical prediction-error results, which are
   still pending Kevin's trajectory reader and model-owner execution.
 - Per-achievement recall (table vs sapling vs wood).
-### 6.2 How the reward reaches the policy · Xi · todo
+### 6.2 How the reward reaches the policy · Cosmo · todo
 - E8 `repval` on/off (T35a, T35b), value check (T28). P2.
 
 ## 7. Discussion · all · todo

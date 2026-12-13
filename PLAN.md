@@ -5,16 +5,17 @@
 > Statuses: `todo` · `in progress` · `done` · `blocked`.
 
 ## Current status
-- **Date:** 2026-12-12
+- **Date:** 2026-12-13
 - **Stage:** Stage 4. Preliminary results exist for RQ1–RQ3. DreamerV3 `size12m` (ratio 128, standard reward) matches PPO at 500k: **93.3% / 77.0%** vs **88.0% / 75.0%** place-table success (train / held-out, intervals overlap). `size1m` stays near random at 500k (1.7% / 3.0%).
 - **Where the plan lives:** README [Problem log](README.md#problem-log) (P1–P20, each with observed → hypothesis → tried → status → alternative → new problems), [Experiment map](README.md#experiment-map) (E1–E8), [Model scope](README.md#model-scope-start-broad-then-trim) and [Plan and work split](README.md#plan-and-work-split). Every task below names its problem ID.
 - **How we work:** each person owns a set of problems end to end on their own machine (design, code, test, run, analysis, problem-log update). Everyone is welcome to add their own ideas as new problem entries. Jobs over one night on the M2 Max go to a GPU; `size12m` work goes to the fastest GPU (setup C). Each comparison stays on one setup.
 - **Focus:** design and analysis over raw compute (setup A is far slower than the GPU setups). No internal deadlines.
 - **Running (setup A):** nothing. T33 (R17–R19) and T39 PPO (R20–R23) are done; the recovery helper found no crashed runs.
 - **Latest completed runs (setups C/D):** T32 seed 0 (R24) and all three T34 seeds (R25, Colab L4/setup D) completed training and shared evaluation. Imported result checksums, original summaries and all 15,300 Sparse evaluation games passed consistency checks. Final Sparse success is 100% train / 87% held-out. Models, archives and raw logs stay under ignored runs/.
-- **Next actions:** use R25's reward-setting analysis in RQ1/E5 and its held-out result as supporting RQ2 evidence. T35b's learning prerequisite is satisfied; agree the matched baseline/setup before mechanism training, and do not infer reward-prediction accuracy from policy success. Resolve the separate R13 seed-2 provenance question; do not replace the three-seed main result with R24's single seed. Kevin implements the T16 trajectory reader, then model owners run prediction-error analysis locally. T31 tooling, T39b (Xi or Haozhe) and report §4.1, §4.2 and §5 remain.
+- **Setup B:** T35a, T36, T37, T39b and T40 complete. No jobs running. The DreamerV3 gap fell from +64.0 to +3.7 points across 1–500 training worlds. In the equal-time comparison, unseen success was 94.7% for PPO and 75.3% for DreamerV3. [Results](results/analysis/setup_b/) · [Seed analysis](results/analysis/seed_auc/README.md).
+- **Next actions:** use R25's reward-setting analysis in RQ1/E5 and its held-out result as supporting RQ2 evidence. T35b's learning prerequisite is satisfied; agree the matched baseline/setup before mechanism training, and do not infer reward-prediction accuracy from policy success. Resolve the separate R13 seed-2 provenance question; do not replace the three-seed main result with R24's single seed. Kevin implements the T16 trajectory reader, then model owners run prediction-error analysis locally. T31 tooling and report §4.1, §4.2 and §5 remain. Use the setup B results in §4.5, §4.6 and §6.2.
 - **Scope (P14):** no fixed review date. We keep exploring and decide together which results get report space once the 500k and mechanism runs are in. Trimming only decides report space: every result stays in the repo, and trimmed ones get 1–2 sentences in the report. Current proposal for the main figure: PPO, PPO-LSTM, DQN 3-step, DreamerV3 `size12m`.
-- **Blockers:** T16's trajectory reader is not implemented in the repo yet. T15 collection and T17 demo tools are complete locally; artifact sharing is pending. Historical P12 remains as recorded in the README.
+- **Blockers:** T16's trajectory reader is not implemented in the repo yet. T15 collection and T17 demo tools are complete locally; artifact sharing is pending. Historical P12 remains as recorded in the README. The cause of the R30 seed-1 dip remains open.
 - **Course deadlines:**
   - Presentation: 2nd week of December.
   - Final code and report: Dec 13–18.
@@ -164,10 +165,11 @@ python3.11 -c "import torch;print(torch.__version__, torch.backends.mps.is_avail
 | Linux environment | Ubuntu 24.04.3 LTS under WSL2 | kernel `6.6.87.2-microsoft-standard-WSL2` |
 | Python | **3.11.14** in `.venv-dreamer-cuda` | separate DreamerV3 environment |
 | JAX | **0.4.33**, CUDA 12 plugin | training and evaluation logged `cuda:0` |
+| SB3 | **2.9.2**, torch **2.11.0+cu128** in `.venv-sb3-cuda` | T37 and T40 train on the RTX 3070. T40 scores PPO on CPU. |
 
 Run-level process durations and device provenance accompany the evaluation records. The
 M2 Max remains the source of the compute-cost benchmarks in §5.
-[Run timing records](results/standard_cuda_250k/dreamerv3_r128/standard_vs_sparse_250k_timing.csv)
+[Run timing records](results/standard_cuda_250k/dreamerv3_r128/standard_vs_sparse_250k_timing.csv) · [Setup B, seed 0, 10k–50k training window](results/analysis/setup_b/t37_timing.csv)
 
 ---
 
@@ -233,12 +235,13 @@ Our shared harness depends only on numpy, crafter, and gymnasium, so it runs in 
   - **Sample efficiency:** env steps until eval success first reaches 50% of the final value, plus area under the learning curve.
   - The Crafter score (geometric mean over 22 achievements) is reported as secondary context.
 - **Generalization:**
-  - Train pool `N_train` = 50 world seeds (0–49). Held-out pool = 100 seeds (10000–10099).
+  - Default train pool `N_train` = 50 world seeds (0–49). Held-out pool = 100 seeds (10000–10099). E6 varies the training pool over 1, 10, 50 and 500 worlds.
   - The wrapper forces the world seed on reset, which touches Crafter internals `_seed` and `_episode`, so it needs a **determinism test**. (Done in T03. The test also exposed a Crafter set-order nondeterminism, now fixed in the wrapper; see `third_party/PATCHES.md`.)
   - Gap = success(train) − success(held-out).
 - **Evaluation (single source of truth):**
-  - Every method checkpoints every `eval_every` env steps (10k at a 100k budget).
-  - `scripts/eval.py` loads each checkpoint through an adapter and runs the shared harness: 20 episodes on train seeds and 20 on held-out seeds, with a fixed eval RNG.
+  - Fixed-step runs checkpoint every `eval_every` env steps (typically 10k).
+  - `scripts/eval.py` and `scripts/eval_dreamer.py` use the shared harness with a fixed evaluation RNG. The original design called for 20 episodes per split. The reported learning curves use 50 per split.
+  - T35a and T39b score every 10k starting at 0. T40 scores PPO at initialization and its time limit, with 50 episodes per split. T37 measures training only.
   - Eval policies: PPO and LSTM sample; DQN is ε-greedy with ε=0.05; DreamerV3 samples.
 - **Compute logging:** each run writes `meta.json` with git hash, config, hardware, device, total wall-clock, and wall-clock per 10k steps.
 
@@ -443,24 +446,24 @@ ECE1508_RL_Project/
 | T20 | Stage 4 main runs (4 methods × 3 seeds) | `results/main`, `results/main_500k`, `results/haozhe_stage2` | T08, T11–T14, gate | 1–2 weeks of nights | split by machine | done (audited 2026-12-11: PPO, PPO-LSTM, DQN and Dreamer size12m all have 3 seeds at 500k; DQN 3-step also complete; T16/T35/report work remain separate) | Kevin / Haozhe (method subsets) |
 | T21 | Ablation runs (reward sparsity) | `results/ablation` | T20 setup | compute | split by machine | done for PPO and DreamerV3 ratio 128 (3 seeds each) | Kevin |
 | T22 | ★ Report skeleton + related work | report draft | – | ongoing | **yes** | in progress (skeleton in `report/REPORT.md`) | Kevin |
-| T23 | CUDA path on the RTX 3070 | machine check and run verification | T11 | 2–4 h | yes | done (WSL2 CUDA verified) | Codex (RTX 3070) |
+| T23 | CUDA path on the RTX 3070 | machine check and run verification | T11 | 2–4 h | yes | done (WSL2 CUDA verified) | Cosmo |
 | T24 | ★ Multi-machine run sheet + results merge procedure | run sheet in this file | T07 | 1–2 h | **yes** | todo | |
 | T25 | Presentation figures and slides (from frozen results) | slides | T20, T21, T16 | 1–2 days | partly | todo | |
 | T26 | Re-time PPO / PPO-LSTM / DQN / DQN 3-step on the idle M2 Max | `results/timing/summary.md` | – | 15 min | – | done (2026-11-10) | Kevin |
 | T27 | DreamerV3 size12m CPU timing | §5 row | – | 10 min | – | done (2026-11-10; ~18 h per 100k projected → GPU only) | Kevin |
-| T28 | RQ3: critic value before table placements (`scripts/value_check.py`) | `value_check.csv`, figure | T21 | 2 h | – | done (2026-11-10; supports the repval path; firm test = repval-off run, todo) | Kevin |
-| T29 | Sparse-reward DreamerV3 size1m, ratio 128, CUDA, 250k × 3 seeds | `results/ablation_sparse_cuda_250k`, two figures | T23 | see run records | no | done (2026-11-12) | Codex (RTX 3070) |
-| T30 | Matched 250k × 3-seed standard-reward DreamerV3 run in the GPU test copy | `results/standard_cuda_250k`, two figures | T29 | see run records | no | done (2026-11-12) | Codex (RTX 3070) |
+| T28 | RQ3: critic value before table placements (`scripts/value_check.py`) | `value_check.csv`, figure | T21 | 2 h | – | done (2026-11-10; motivated T35a, now complete. T35b pending) | Kevin |
+| T29 | Sparse-reward DreamerV3 size1m, ratio 128, CUDA, 250k × 3 seeds | `results/ablation_sparse_cuda_250k`, two figures | T23 | see run records | no | done (2026-11-12) | Cosmo |
+| T30 | Matched 250k × 3-seed standard-reward DreamerV3 run in the GPU test copy | `results/standard_cuda_250k`, two figures | T29 | see run records | no | done (2026-11-12) | Cosmo |
 | T31 | P12: commit the `size12m` resume launcher + figure/summary scripts, with a resume test | code in `scripts/`, `plots/` | – | 2–3 h | yes | todo | Haozhe |
 | T32 | P7: `size12m` from scratch to 500k, seed 0, vs R14 seed 0; confirm R13 seed 2; one CUDA lock + `compute_dtype` in configs | run + comparison | – | 4.41 h train + 20.85 min eval (R24) | yes | in progress (2026-12-10: R24 training, evaluation and comparison complete, 93%/85% vs R14 seed-0 96%/81%; historical seed-2 provenance remains) | Haozhe (C) |
 | T33 | P6: PPO-LSTM, DQN and DQN 3-step to 500k × 3 seeds | 500k rows for E1 | – | ~4 h with eval (M2 Max) | yes | done (2026-12-01: R17–R19, `results/main_500k/`; README P6) | Kevin (A) |
 | T34 | P8: `size12m` sparse reward, 500k × 3 seeds | E5 at the main model size | – | 6.37–6.38 h train + 19.9–23.4 min shared eval per L4 seed | yes | done (2026-12-10: R25 all seeds imported and verified; 100%/87% final success, analysis + per-seed table + figure; C/D setup caveat recorded) | Haozhe (L4 Colab, setup D) |
-| T35 | P2: `repval`-off sparse runs. T35a `size1m` 250k × 3 vs R12 (same setup B); T35b `size12m` after T34 | E8 | T34 for T35b | 3.5 h (B) / 4.5 h per seed (C) | yes | todo | Xi (T35a), Haozhe (T35b) |
-| T36 | P10: per-seed curves + full-run AUC for every run in `plots/` | figures, tables | – | 0.5 day | yes | todo | Xi |
-| T37 | P11, P5: compute-cost table, all four methods, 50k steps each, one machine (setup B); `size12m` 8 GB memory test first | `results/timing/` GPU table | – | ~1 h GPU | yes | todo | Xi (B) |
+| T35 | P2: sparse `repval` ablation. T35a `size1m` 250k × 3 vs R12 (B), T35b `size12m` after T34 | E8 | T34 for T35b | 3 h 34 min incl. eval (B) | yes | T35a done (R26, 7,800 episodes). T35b todo (T34 complete, match the setup first) | Cosmo (T35a), Haozhe (T35b) |
+| T36 | P10: per-seed curves and normalized AUC over common budgets | `plots/seed_curves_auc.py`, figures, tables | – | 0.5 day | yes | done (R1–R30, R7–R9 endpoint only. R31 paired in T40) | Cosmo |
+| T37 | P11, P5: four methods and DQN 3-step, 50k each on setup B | `results/analysis/setup_b/t37_timing.csv` | – | 33 min GPU | yes | done (seed 0, training only, `size12m` fits in 8 GB) | Cosmo (B) |
 | T38 | P4: success at each tech-tree step for every method, from existing `eval_episodes.csv` | figure | – | 2 h, no compute | yes | done (2026-12-01: `plots/tech_tree.py`, no significant trend; README P4) | Kevin |
-| T39 | P3: number of training worlds (1/10/50/500). Kevin: `train_pool` key + PPO × 3 seeds on A. T39b: DreamerV3 on B if `size12m` fits, else C | E6 figure | – | ~3 h (A); 1–2 nights GPU | yes | PPO done (2026-12-01: R20–R23, `results/worlds_500k/`, `plots/plot_worlds.py`, README P3); T39b todo | Kevin (PPO), Xi or Haozhe (T39b) |
-| T40 | P5: PPO given the same wall-clock time as `size12m` | RQ1 figure | T37 | a few GPU hours | yes | todo | Xi (B) |
+| T39 | P3: number of training worlds (1/10/50/500). Kevin: `train_pool` key and PPO × 3 seeds on A. T39b: DreamerV3 × 3 seeds on B | E6 figures | – | ~3 h (A), ~47 h 34 min incl. eval (B) | yes | PPO done (2026-12-01: R20–R23, `results/worlds_500k/`, `plots/plot_worlds.py`). T39b done (2026-12-13: R27–R30, README P3) | Kevin (PPO), Cosmo (T39b) |
+| T40 | P5: PPO given the same training time as `size12m` | `figures/t40_walltime.png`, paired table | T37, R29 | 9 h 5 min incl. PPO eval | yes | done (R29 vs R31, three paired seeds) | Cosmo (B) |
 | T41 | P1 (optional): `size25m`, 250k, 1 seed, only if the scope decision keeps it | E4 third point | T31 | ~5 h GPU (guess) | yes | todo | Haozhe (C) |
 
 **Suggested split:**
@@ -497,6 +500,16 @@ Newest entry first. Template:
 - Issues / blockers: ...
 - Next: ...
 ```
+
+### 2026-12-13 — Cosmo — setup B, RTX 3070 (8 GB), WSL2
+- **Completed:** T35a, T36, T37, T39b and T40. Shared evaluation covers 69,600 episodes across 18 new training seeds (R26–R31). The five T37 runs measure training only. GPU durations below describe these runs. The idle M2 Max reference in §5 is unchanged.
+- **T35a (P2):** `size1m`, ratio 128, sparse reward, 250k × 3. With zero direct `repval` weight, held-out success at 250k was 64/16/54% vs 60/38/42% for R12. Learning persisted. The exact-endpoint change was −2.0 ± 17.8 points across seeds. [Paired scores](results/analysis/setup_b/t35a_paired.csv) · [Curves](figures/t35a_repval.png).
+- **T36 (P10):** [82 run/seed combinations](results/analysis/seed_auc/README.md) across R1–R30. On setup C the full 0–500k held-out AUC was 46.88% for R14 and 50.39% for R16. R7–R9 have one observation per seed. R31 has no intermediate evaluations.
+- **T37 (P11):** over 10k–50k, seconds per 10k (env steps/s) were 8.19 (1,221.1) for PPO, 21.32 (469.1) for PPO-LSTM, 33.60 (297.6) for DQN, 34.51 (289.8) for DQN 3-step and 224.25 (44.6) for `size12m`. [Process and interval times](results/analysis/setup_b/t37_timing.csv).
+- **T39b (P3):** standard reward, `size12m` bf16, ratio 128, 500k per seed. Over 490k + 500k, unseen success for 1/10/50/500 worlds was 36.0/60.0/77.0/75.0%, with gaps of +64.0/+39.0/+16.3/+3.7 points. [Per seed](results/analysis/setup_b/t39b_seeds.csv) · [Figure](figures/t39b_worlds.png).
+- **T40 (P5):** PPO used 11.18M steps on average in the time paired DreamerV3 runs took for 500k. At the endpoint, PPO led 100% vs 92% on training worlds and 94.7% vs 75.3% on unseen worlds. [Paired times and results](results/analysis/setup_b/t40_walltime.csv). T40 reuses R29, so the Dreamer time counts once.
+- **Issues:** R30 seed 1 scored 0% on both splits at 490k and 98%/94% at 500k. All 300 records from 480k through 500k matched on re-evaluation. Retain both final checkpoints and report the 500k-only sensitivity ([P3](README.md#p3)).
+- **Next:** check the action distribution around 490k and use the paired results in the report. T35b remains a separate experiment for Haozhe.
 
 ### 2026-12-12 — Portable comparison figures and generated result explanations
 - Completed: both comparison figures regenerate using shared configuration and CSV/JSON files only. The T32 script exposes optional --verify-local-run for the original source/checkpoint inventory; default validation reports that local-model verification was not requested instead of claiming it was performed.
@@ -560,7 +573,7 @@ Newest entry first. Template:
 ### 2026-12-03 — README pass and commits — MacBook Pro M2 Max
 - **Completed:** README brought up to date: status line; P3 → partly solved, P4 → closed, P10 gets the new seed-variance cases from T33/T39 (DQN 3-step peak-then-drop, per-seed unseen spread, PPO +13 on C vs +6 on A), new P20 (runs on uncommitted code; mid-run edit broke one eval; solved); R22 added as the same-setup PPO baseline to the main table, E1 and the tech-tree analysis (wood pickaxe: PPO 39%, PPO-LSTM 18%, DQN 3-step 2%, DQN 1%); work split, layout and reproduce commands updated. Dec 1 work committed as a series of commits.
 - **Measurements:** none new.
-- **Next:** T39b (Xi or Haozhe); T15 format with Haozhe, then T16; fill report sections.
+- **Next:** T39b (Cosmo or Haozhe); T15 format with Haozhe, then T16; fill report sections.
 
 ### 2026-12-01 — 500k model-free runs, number of worlds, tech tree, report skeleton — MacBook Pro M2 Max
 - **Completed:** removed internal deadlines (results freeze, scope-review date) from PLAN and README; kept the course deadlines. T38 tech-tree analysis (`plots/tech_tree.py`): at 500k `size12m` leads PPO by 2–10 points at each step from wood to stone, intervals overlap at every step, no method passes `collect_stone`. T39 design + `train_pool` env key (`split_pool` in `rlproj/envs/crafter_task.py`, used by the harness and `train_sb3.py`; 3 new tests, 32/32 pass; 10-world smoke run checked: training and train-split eval stay on worlds 0–9). T22 report skeleton (`report/REPORT.md`). T16 design and proposed T15 file format (README P9).
@@ -569,7 +582,7 @@ Newest entry first. Template:
 - **T33 result (evening):** R17–R19 done. Final train / held-out place-table: PPO-LSTM 67.3% / 57.7%, DQN 3-step 67.0% / 52.7%, DQN 24.7% / 24.3% (1 of 3 seeds at 0%). Train time per seed 0.20 h (LSTM), 0.36–0.39 h (DQN). PPO-LSTM seed 0's first eval crashed (module edited mid-run) and was re-run; nothing else failed. Tech-tree table and figure regenerated with the 500k rows.
 - **Issues:** code changes are uncommitted, so these runs record `git.dirty = true`. They are committed together with the `train_pool` key (README P20).
 - **T39 result (night):** R20–R23 done (PPO, 500k, setup A, 0.08–0.09 h per seed). Final train / unseen place-table (gap): 1 world 100.0% / 50.3% (+50), 10 worlds 89.3% / 72.0% (+17), 50 worlds 80.7% / 74.3% (+6), 500 worlds 86.7% / 80.3% (+6). Learning: yes, every run. With 1 or 10 worlds the gap opens early and stays; with 50 or 500 it stays within about ±10 points. R22 uses R16's settings on setup A and ends at +6, not R16's +13, so PPO's gap growth is not robust. Figure `figures/worlds_500k_gap.png`; table `results/worlds_500k/gap_by_worlds.md`. Recovery helper: nothing needed re-running.
-- **Next:** T39b DreamerV3 50 vs 500 worlds (Xi or Haozhe); agree the T15 format with Haozhe; implement T16 on R10 seed 0.
+- **Next:** T39b DreamerV3 50 vs 500 worlds (Cosmo or Haozhe); agree the T15 format with Haozhe; implement T16 on R10 seed 0.
 
 ### 2026-11-18 (night) — key figures, no per-task dates — MacBook Pro M2 Max
 - **Completed:** README has a short "Key figures" section with the most recent comparison for each model: all methods at 250k, PPO vs DreamerV3 `size1m` / `size12m` at 500k, generalization at 500k, the `size1m` reward ablation, and world-model error by size. Other figures stay in `figures/`. Removed the per-task dates from the work split; tasks now say when they can start (now, or after which task). Timing is up to each owner. The scope review on Nov 29 is the only date in the plan. Removed the results-freeze sentence from the README status line; it stays in the key dates above.
@@ -577,18 +590,18 @@ Newest entry first. Template:
 
 ### 2026-11-18 (evening) — problem log, experiment map, scope and per-person plan — MacBook Pro M2 Max
 - **Completed:** reorganized the README into an experiment map (E1–E8: method, budget, train ratio, model size, reward, number of training worlds, world-model horizon, `repval`) and a problem log (P1–P19). Each problem records observed → why it matters → hypothesis → what was tried (run IDs and results) → status → alternative if it fails → new problems raised, and every task names its problem ID. Added a model-scope rule and a plan per person and machine. Each person now owns their problems end to end, including code and analysis. Shared-code changes go through a reviewed PR.
-- **Tasks:** T31–T40 renamed to the new problem IDs; T35 split into T35a (setup B) and T35b (setup C); T36 moved to Xi; T41 (`size25m`, optional) added.
+- **Tasks:** T31–T40 renamed to the new problem IDs; T35 split into T35a (setup B) and T35b (setup C); T36 moved to Cosmo; T41 (`size25m`, optional) added.
 - **Scope rule:** keep exploring broadly until the Nov 29 review. Trimming only decides report space (1–2 sentences instead of a figure). Every result stays in the repo.
-- **Next:** share the plan with Haozhe and Xi; start T33 tonight.
+- **Next:** share the plan with Haozhe and Cosmo; start T33 tonight.
 - **Note:** the problem numbers (P1–P10) in the two earlier 2026-11-18 entries come from the first draft. The current IDs are in the README problem log.
 
 ### 2026-11-18 (later) — README restructured by experiment — MacBook Pro M2 Max
 - **Completed:** rewrote the README around one shared protocol, a run inventory (setups A/B/C, runs R1–R16 with steps, seeds, precision, train time, config and results path), one main table and one ablation table pooled the same way (last 2 checkpoints × 3 seeds, Wilson CI), an "Unfinished or to confirm" list, P1–P10, and a per-machine job queue. Removed the per-person README section; its content is in the inventory and setup sections.
 - **Measurements (recomputed from the eval CSVs):** PPO at 250k: 62.0% / 52.0% on setup A vs 58.3% / 54.7% on setup C (intervals overlap). DreamerV3 `size1m` at 250k: 13.0% / 10.3% on B vs 0.3% / 1.7% on C (one B seed at 40%; JAX and dtype also differ). R11/R12 pooled: 13.0% / 10.3% standard, 42.7% / 38.3% sparse (earlier tables used the 250k checkpoint alone).
-- **Next:** agree the split with Haozhe and Xi; write configs + launch scripts for T32–T35/T37 and CPU-smoke-test them; start T33 tonight.
+- **Next:** agree the split with Haozhe and Cosmo; write configs + launch scripts for T32–T35/T37 and CPU-smoke-test them; start T33 tonight.
 
 ### 2026-11-18 — review of teammates' CUDA runs and plan — MacBook Pro M2 Max
-- **Completed:** pulled `993cab8` (Xi: `size1m` ratio 128, 250k × 3 seeds, standard and sparse, RTX 3070) and `d0541a9` (Haozhe: PPO 500k, `size1m` 500k, `size12m` 250k → 500k resumed, 3 seeds each). Checked configs, `meta.json` and the eval CSVs. Wrote the problem list (P1–P10), extensions and work split into the README and added T31–T40.
+- **Completed:** pulled `993cab8` (Cosmo: `size1m` ratio 128, 250k × 3 seeds, standard and sparse, RTX 3070) and `d0541a9` (Haozhe: PPO 500k, `size1m` 500k, `size12m` 250k → 500k resumed, 3 seeds each). Checked configs, `meta.json` and the eval CSVs. Wrote the problem list (P1–P10), extensions and work split into the README and added T31–T40.
 - **Measurements (from their records):** final train / held-out place-table success: PPO 88.0% / 75.0%, `size12m` 93.3% / 77.0%, `size1m` 1.7% / 3.0% (500k, pooled 490k + 500k, n=300). `make_wood_pickaxe`: `size12m` 51.0% / 46.3% vs PPO 41.3% / 39.0%. Training time on Haozhe's GPU: `size12m` 2.2 h per 250k, `size1m` 1.1 h per 500k, PPO 0.05 h per 500k. `size12m` seed 2 drops to 10% at 320k and is back to 82% at 330k.
 - **Issues:** resume launcher and figure scripts are not committed (`git.dirty = true` in every CUDA `meta.json`); 12M 500k is a resumed run; the CUDA setups differ (JAX 0.4.33 + bf16 vs 0.6.2 + fp32); DQN/PPO-LSTM still at 250k; RQ3 still on replay memory.
 - **Next:** T31 (commit launcher), T33 tonight on the M2 Max, T32/T34 on GPU, T15/T16.

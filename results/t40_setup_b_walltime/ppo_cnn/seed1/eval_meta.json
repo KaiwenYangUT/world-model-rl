@@ -1,0 +1,85 @@
+{
+  "started": "2026-12-11T14:34:56-05:00",
+  "command": [
+    "python",
+    "scripts/eval.py",
+    "--config",
+    "configs/t40_ppo_walltime.yaml",
+    "--seed",
+    "1"
+  ],
+  "config_path": "configs/t40_ppo_walltime.yaml",
+  "config": {
+    "exp": "t40_setup_b_walltime",
+    "method": "ppo_cnn",
+    "algo": "PPO",
+    "policy": "CnnPolicy",
+    "total_steps": 1000000000,
+    "walltime_reference": "t39b_setup_b_500k/dreamerv3_size12m_pool50",
+    "n_envs": 8,
+    "vec_env": "subproc",
+    "device": "cuda",
+    "warm_cache": true,
+    "env": {
+      "target": "place_table",
+      "reward_mode": "crafter",
+      "length": 10000
+    },
+    "algo_kwargs": {
+      "n_steps": 128,
+      "n_epochs": 4,
+      "batch_size": 256,
+      "learning_rate": 0.00025,
+      "clip_range": 0.1,
+      "vf_coef": 0.5,
+      "ent_coef": 0.01
+    },
+    "eval": {
+      "every": 1000000000,
+      "n_episodes": 50,
+      "n_envs": 8,
+      "rng_seed": 1234,
+      "policy": "sample",
+      "device": "cpu",
+      "workers": 1,
+      "splits": [
+        "train",
+        "heldout"
+      ]
+    }
+  },
+  "git": {
+    "commit": "7183cd387c3145c8d9415bd29e23006a7f17debb",
+    "dirty": true
+  },
+  "hardware": {
+    "machine": "x86_64",
+    "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "cpu_count": 16
+  },
+  "device": "cpu",
+  "python": "3.11.14",
+  "packages": {
+    "numpy": "1.26.4",
+    "crafter": "1.8.3",
+    "gymnasium": "1.4.0",
+    "torch": "2.11.0+cu128",
+    "stable_baselines3": "2.9.2",
+    "sb3_contrib": "2.9.2"
+  },
+  "load_avg_start": [
+    3.3369140625,
+    2.6865234375,
+    2.79833984375
+  ],
+  "seed": 1,
+  "finished": "2026-12-11T14:37:56-05:00",
+  "wall_clock_s": 180.26,
+  "load_avg_end": [
+    1.1279296875,
+    1.94140625,
+    2.48681640625
+  ],
+  "n_checkpoints": 2,
+  "eval_wall_clock_s": 176.53
+}

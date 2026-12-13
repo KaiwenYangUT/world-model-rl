@@ -4,13 +4,15 @@ ECE1508 reinforcement learning course project. We compare four reinforcement-lea
 methods on **Crafter**, a 2D Minecraft-like game with sparse rewards and a partial view of
 the world, under the same budget of game steps and the same evaluation code.
 
-**Status (2026-12-12):** preliminary results exist for all three research questions. At 500k
+**Status (2026-12-13):** preliminary results exist for all three research questions. At 500k
 steps DreamerV3 `size12m` matches PPO (93% vs 88% on training worlds, 77% vs 75% on unseen
 worlds; the intervals overlap). Every method now has a 500k run: PPO-LSTM and DQN 3-step reach
 67% on training worlds, plain DQN 25%. Training PPO on more worlds narrows the train–unseen gap
-from +50 points (1 world) to +6 (50 or 500 worlds). Open next: DreamerV3 on more worlds (T39b),
-world-model error on unseen-world games (T15 data complete; T16 analysis pending) and the
-mechanism runs (P2) and historical provenance/setup checks (P7). The size12m Sparse experiment
+from +50 points (1 world) to +6 (50 or 500 worlds). On setup B, the DreamerV3 gap falls
+from +64 to +4 points ([P3](#p3)). Given the same training time, PPO reaches 94.7% unseen
+success and DreamerV3 reaches 75.3% ([P5](#p5)). Open next are world-model error on unseen
+games (T15 data complete, T16 analysis pending), the larger-model mechanism test (T35b)
+and historical provenance/setup checks (P7). The size12m Sparse experiment
 is complete (T34/R25): 100% train / 87% unseen success, with earlier target learning under the
 combined reward/termination setting ([P8](#p8)). Shared gameplay and Dreamer prediction-video tools are implemented
 and verified (T17; see [Demo videos](#demo-videos)).
@@ -35,7 +37,8 @@ Full plan, decisions and run log: [PLAN.md](PLAN.md).
 ## Key terms
 - **Game world.** Crafter generates each 64×64 map (terrain, trees, water, caves, animals)
   from a number called the *world seed*. The same world seed always gives the same map.
-  We train on **50 worlds** (seeds 0–49) and also test on **100 unseen worlds** (10000–10099).
+  The default training pool has **50 worlds** (seeds 0–49). We evaluate on 50 worlds from
+  a pool of **100 unseen worlds** (10000–10099). E6 varies the training pool from 1 to 500.
 - **Task.** The agent must **place a crafting table**: chop trees until it holds 2 wood, then
   use the place-table action facing an empty grass, sand or path tile. Success = it happens at
   least once in an episode. Random play succeeds 2–4.5% of the time.
@@ -57,30 +60,32 @@ Full plan, decisions and run log: [PLAN.md](PLAN.md).
 | **DreamerV3** | model-based | Learns a world model (a learned simulator), then trains its policy on imagined play. | Official authors' code; sizes `size1m` (~0.7M parameters) and `size12m` (~10.5M) |
 
 ## How every result is produced
-These conditions are the same for every run in this README, whoever ran it:
+The shared protocol applies unless a run specifies a different budget or evaluation schedule.
 - **Environment:** `rlproj/envs/crafter_task.py`, Crafter 1.8.3, with our determinism fix and
   world cache. Target `place_table`. Episodes run up to 10,000 steps.
-- **Evaluation:** `scripts/eval.py` / `scripts/eval_dreamer.py` (shared harness). Every 10k-step
-  checkpoint plays 50 episodes on fixed training worlds and 50 on fixed unseen worlds, with a fixed
-  evaluation seed (1234). Policies sample their actions (DQN uses ε = 0.05).
+- **Evaluation:** `scripts/eval.py` / `scripts/eval_dreamer.py` (shared harness). We normally score
+  every 10k steps with 50 episodes on training worlds and 50 on unseen worlds, using a fixed
+  evaluation seed (1234). Policies sample their actions (DQN uses ε = 0.05). T37 records training
+  time only. T40 evaluates PPO at initialization and at the time limit.
 - **"Final":** the last two checkpoints of each of 3 seeds, pooled (300 episodes per world set).
   Brackets are 95% Wilson intervals. "Gap" = training minus unseen, in percentage points.
 - **Default hyperparameters** (rl-zoo Atari settings for SB3; the authors' Crafter config for
   DreamerV3, with the train ratio and size given per run). No tuning.
 
-Only the machine, the library versions and the wall-clock time differ between runs.
+The inventory lists the machine, budget and settings for each comparison.
 
 ## Run inventory and experiment map
 ### Machine setups
 | Setup | Run by | Hardware | Software | Good for |
 |---|---|---|---|---|
 | **A** | Kevin | MacBook Pro M2 Max, 32 GB, macOS | SB3 2.9.2 + torch 2.15 (MPS); JAX 0.4.33 CPU, fp32 | model-free runs (minutes to ~1 h each); DreamerV3 only `size1m`, ~4.6 h per 100k steps at ratio 128 |
-| **B** | Xi | RTX 3070 (8 GB), WSL2 Ubuntu 24.04 | JAX 0.4.33 CUDA 12, **bf16** | DreamerV3 `size1m` (~0.8 h per 250k steps); `size12m` memory untested |
+| **B** | Cosmo | RTX 3070 (8 GB), WSL2 Ubuntu 24.04 | JAX 0.4.33 CUDA 12, **bf16** / SB3 2.9.2 + torch 2.11 (CUDA 12.8) | DreamerV3 `size1m` (~0.8 h per 250k steps), `size12m` (~3 h per 500k), matched-time PPO |
 | **C** | Haozhe | NVIDIA GPU (RTX 5070 Ti per Haozhe's notes; not recorded in `meta.json`), Linux, 24 CPUs | SB3 2.9.2 + torch 2.11 (CUDA 12.8); JAX 0.6.2 CUDA 12, **fp32** | DreamerV3 `size12m` (~2.2 h per 250k steps), PPO (~3 min per 500k) |
 | **D** | Haozhe (Colab) | NVIDIA L4, 23,034 MiB VRAM, Linux, 12 logical CPUs, ~53 GiB RAM | Python 3.11.18; JAX 0.6.2 CUDA, **fp32** | T34 `size12m` Sparse, ~6.37–6.38 h per 500k seed; run records, not a compute benchmark |
 
 ### Runs
 Training time is per seed and excludes evaluation. All runs start from scratch unless noted.
+Setup B times describe the recorded runs.
 
 | ID | Method | Reward | Steps | Seeds | Setup | Train time / seed | Config | Results |
 |---|---|---|---|---|---|---|---|---|
@@ -109,8 +114,14 @@ Training time is per seed and excludes evaluation. All runs start from scratch u
 | R23 | PPO, **500** training worlds | standard | 500k | 3 | A | 0.08 h | `worlds_ppo_cnn_pool500_500k` | `results/worlds_500k/ppo_cnn_pool500` |
 | R24 | DreamerV3 `size12m`, ratio 128, T32 fresh-run check | standard | 500k | 1 (seed 0) | C | 4.41 h | `dreamer_size12m_r128_cuda_500k_scratch` | `results/standard_size12m_scratch_cuda_500k` |
 | R25 | DreamerV3 `size12m`, ratio 128, T34 reward-setting comparison | sparse | 500k | 3 | D | 6.37–6.38 h | `ablation_sparse_dreamer_size12m_r128_cuda_500k` | `results/ablation_sparse_size12m_cuda_500k` |
+| R26 | DreamerV3 `size1m`, ratio 128, `repval` weight 0 (T35a) | sparse | 250k | 3 | B | 0.83–0.85 h | `t35a_repval_zero_size1m_cuda_250k` | `results/t35a_repval_zero_cuda_250k/dreamerv3_r128` |
+| R27 | DreamerV3 `size12m`, 1 training world | standard | 500k | 3 | B | ~2.94–3.47 h | `t39b_size12m_pool1_500k` | `results/t39b_setup_b_500k/dreamerv3_size12m_pool1` |
+| R28 | DreamerV3 `size12m`, 10 training worlds | standard | 500k | 3 | B | 2.93–3.13 h | `t39b_size12m_pool10_500k` | `results/t39b_setup_b_500k/dreamerv3_size12m_pool10` |
+| R29 | DreamerV3 `size12m`, 50 training worlds | standard | 500k | 3 | B | 2.89–3.05 h | `t39b_size12m_pool50_500k` | `results/t39b_setup_b_500k/dreamerv3_size12m_pool50` |
+| R30 | DreamerV3 `size12m`, 500 training worlds | standard | 500k | 3 | B | 2.98–3.13 h | `t39b_size12m_pool500_500k` | `results/t39b_setup_b_500k/dreamerv3_size12m_pool500` |
+| R31 | PPO, time matched to R29 by seed (T40) | standard | 11.03–11.35M | 3 | B | 2.90–3.05 h | `t40_ppo_walltime` | `results/t40_setup_b_walltime/ppo_cnn` |
 
-Configs are in `configs/<name>.yaml`. R11–R12 use bf16 and JAX 0.4.33, while R13–R15 use fp32
+Configs are in `configs/<name>.yaml`. R11–R12 and R26–R30 use bf16 and JAX 0.4.33, while R13–R15 use fp32
 and JAX 0.6.2. R14 continues training from R13's checkpoint and replay memory instead of
 starting from scratch ([P7](#p7)).
 
@@ -126,9 +137,9 @@ isolated causal effect or compute-efficiency ranking.
 | **E3** DreamerV3 train ratio | RQ1, RQ3 | 32 / 64 / 128 | `size1m`, 100k, standard | R7, R8, R9 | closed: ratio 128 is the setting we keep |
 | **E4** DreamerV3 model size | RQ1, RQ3 | `size1m` / `size12m` (/ `size25m`) | ratio 128, standard | R11 + R15 vs R13 + R14 | done; `size25m` optional ([P1](#p1)) |
 | **E5** Reward ablation | RQ1 | standard / sparse (reward + success termination) | method, budget, training flags, shared eval | PPO: R1 vs R6. `size1m`: R9 vs R10, R11 vs R12. `size12m`: R14 vs R25, R24 seed-0 curve check | size12m complete; R14/R24 setup C vs R25 setup D ([P8](#p8)) |
-| **E6** Number of training worlds | RQ2 | 1 / 10 / 50 / 500 worlds | PPO, 500k, setup A | PPO: R20–R23. DreamerV3: planned (T39b) | PPO done; DreamerV3 planned ([P3](#p3)) |
+| **E6** Number of training worlds | RQ2 | 1 / 10 / 50 / 500 worlds | standard reward, 500k, same setup within method | PPO: R20–R23 (A). DreamerV3: R27–R30 (B) | done ([P3](#p3)) |
 | **E7** World-model error vs. horizon | RQ3 | imagination horizon k = 0–16 | per run | `wm_eval` on the replay memory of R7–R15; T15 held-out records ready | unseen-world data complete; numerical analysis pending T16 ([P9](#p9)) |
-| **E8** How the reward reaches the policy | RQ3 | `repval` loss on / off | sparse reward | R12 vs planned run | planned ([P2](#p2)) |
+| **E8** How the reward reaches the policy | RQ3 | direct `repval` loss weight 0.3 / 0 | sparse reward, `size1m`, 250k, setup B | R12 vs R26 | T35a done, T35b pending ([P2](#p2)) |
 
 ## Results
 ### Main comparison (standard reward)
@@ -181,7 +192,7 @@ and Sparse returns or R14's partial-range AUC with R25's full-run AUC.
 
 ### Number of training worlds (E6, PPO, 500k, setup A)
 "Training worlds" are each run's own worlds (0 to N−1), so that column measures different worlds
-for each N. The unseen worlds are the same 100 for every N and are the like-for-like column.
+for each N. Each evaluation uses the same 50 unseen worlds drawn from the 100-world held-out pool.
 Source: `results/worlds_500k/gap_by_worlds.md` (`plots/plot_worlds.py`).
 
 | Worlds | Run | Training worlds | Unseen worlds | Gap | Unseen, per seed |
@@ -191,10 +202,42 @@ Source: `results/worlds_500k/gap_by_worlds.md` (`plots/plot_worlds.py`).
 | 50 | R22 | 80.7% [76–85] | 74.3% [69–79] | +6 | 82 / 63 / 78 |
 | 500 | R23 | 86.7% [82–90] | **80.3%** [76–84] | +6 | 76 / 91 / 74 |
 
+### Number of training worlds (E6, DreamerV3, 500k, setup B)
+T39b uses `size12m`, ratio 128, bf16, standard reward and seeds 0–2. Only the training pool
+changes. Each seed has 51 checkpoints from 0 to 500k. For pools smaller than 50, the harness
+repeats training worlds to fill the 50 episodes. The final rates pool 490k and 500k.
+
+| Worlds | Run | Training worlds | Unseen worlds | Gap (mean ± seed SD, pp) | Unseen, per seed |
+|---|---|---|---|---|---|
+| 1 | R27 | 100.0% [99–100] | 36.0% [31–42] | +64.0 ± 23.3 | 11 / 57 / 40 |
+| 10 | R28 | 99.0% [97–100] | 60.0% [54–65] | +39.0 ± 10.4 | 54 / 55 / 71 |
+| 50 | R29 | 93.3% [90–96] | 77.0% [72–81] | +16.3 ± 5.7 | 84 / 72 / 75 |
+| 500 | R30 | 78.7% [74–83] | 75.0% [70–80] | +3.7 ± 1.5 | 90 / 47 / 88 |
+
+The gap narrows at every pool size. The unseen rate at 500 worlds depends strongly on the
+checkpoint. At 500k alone it is 90.7%, compared with 75.3% at 50 worlds. [P3](#p3) details
+the 490k dip. [Per-seed results](results/analysis/setup_b/t39b_seeds.csv) ·
+[World counts](results/analysis/setup_b/t39b_worlds.csv).
+
+### Equal training time (T40, standard reward, 50 worlds, setup B)
+Each PPO seed gets the training time of the same seed in R29. The budget includes process
+startup and training, with evaluation timed separately. Compare the endpoint of each run.
+
+| Run | Mean training time | Mean env steps | Training worlds | Unseen worlds | Unseen, per seed |
+|---|---|---|---|---|---|
+| DreamerV3 `size12m` (R29) | 2:58:18 | 500k | 92.0% | 75.3% | 86 / 64 / 76 |
+| PPO (R31) | 2:58:21 | 11.18M | 100.0% | 94.7% | 96 / 92 / 96 |
+
+PPO leads on unseen worlds by **19.3 ± 9.0 points** (mean paired difference ± sample SD).
+It takes 22.4 times as many environment steps in that time. [Paired runs](results/analysis/setup_b/t40_walltime.csv)
+· [Summary](results/analysis/setup_b/t40_summary.csv) · [Figure](figures/t40_walltime.png).
+
 ### Findings so far
 - **RQ1:**
-  - PPO learns fastest early on.
-  - DreamerV3 `size12m` catches up by ~250k and has the higher point estimate at 500k (not
+  - PPO learns fastest early on. Its 0–500k unseen AUC on setup C is 50.39% vs 46.88% for
+    DreamerV3 `size12m` ([P10](#p10)). On setup B, PPO leads 94.7% to 75.3% when both
+    methods get about three hours per seed ([P5](#p5)).
+  - At equal step budgets on setup C, `size12m` catches up by ~250k and leads at 500k (not
     significant).
   - It also leads one step further down the tech tree: `make_wood_pickaxe` 51% / 46% vs PPO's
     41% / 39%. PPO has the higher Crafter score, the average over all 22 achievements (8.7 vs 7.7).
@@ -219,6 +262,9 @@ Source: `results/worlds_500k/gap_by_worlds.md` (`plots/plot_worlds.py`).
     but gets only 50% on unseen worlds (gap +50). Trained on 10 worlds the gap is +17, on 50 or
     500 worlds +6. Unseen-world success rises 50% → 72% → 74% → 80%; most of the gain comes from
     the first 10 worlds, and 50 vs 500 is within seed noise ([P3](#p3)).
+  - DreamerV3 on setup B has gaps of +64, +39, +16 and +4 points across the same four pool sizes.
+    At 500 worlds the unseen rate is 75.0% over the last two checkpoints and 90.7% at 500k
+    alone. A single seed scored zero at 490k ([P3](#p3)).
   - Unseen-world success still rises with more training (PPO at 1M: 87%).
 - **RQ3:**
   - `size1m` at ratio 32 never predicts an achievement reward (+1), not even on real frames.
@@ -228,7 +274,9 @@ Source: `results/worlds_500k/gap_by_worlds.md` (`plots/plot_worlds.py`).
     ([figure](figures/haozhe_stage2_crafter_standard_reward_500k/08_world_model_comparison.png)).
   - With the sparse reward, the small model's policy learns the table even though its reward
     predictor misses the table reward ([P2](#p2)).
-  - All RQ3 numbers so far come from replay memory ([P9](#p9)).
+  - With zero direct replay-value loss weight, `size1m` reaches 44.7% unseen success at 250k
+    vs 46.7% with the default weight ([P2](#p2)). The reward-prediction metrics above come
+    from replay memory ([P9](#p9)).
 - **Against published work:** our PPO at 1M, scored the way the Crafter paper scores it, gets 86% /
   73% / 40% on collect wood / place table / make wood pickaxe vs. the paper's 83% / 66% / 21%.
 
@@ -262,9 +310,13 @@ imagines. `size12m` catches more achievement rewards at every horizon.
 ![World-model error, size1m vs size12m](figures/haozhe_stage2_crafter_standard_reward_500k/08_world_model_comparison.png)
 
 **6. PPO on 1 / 10 / 50 / 500 training worlds (500k, setup A).** Left: final success on each
-run's own worlds and on the same 100 unseen worlds. Right: the gap during training. With 1 or 10
+run's own worlds and on a fixed sample of 50 unseen worlds. Right: the gap during training. With 1 or 10
 worlds the gap opens early and stays; with 50 or 500 it stays within about ±10 points.
 ![PPO on 1 / 10 / 50 / 500 training worlds](figures/worlds_500k_gap.png)
+
+**7. DreamerV3 on 1 / 10 / 50 / 500 training worlds (500k, setup B).** The left panel shows
+mean success and sample SD over three seeds. Each line on the right follows one seed.
+![DreamerV3 by training pool size](figures/t39b_worlds.png)
 
 ## Problem log
 This log is the chain of reasoning behind every run. Each problem gets an ID that does not change.
@@ -286,16 +338,16 @@ choice we made, not something to measure) · **closed** (answered; new runs are 
 | ID | Problem | Type | Status | Next task (owner) |
 |---|---|---|---|---|
 | [P1](#p1) | DreamerV3 does not learn the target | RQ1 | **solved** for `size12m` | optional `size25m` T41 (Haozhe) |
-| [P2](#p2) | How does the table reward reach DreamerV3's policy when its reward predictor misses it? | RQ3 | open | T35 (Xi, Haozhe) |
-| [P3](#p3) | The train–unseen gap grows with training | RQ2 | **partly solved**: for PPO the gap shrinks with more worlds (+50 → +6) | T39b DreamerV3 (Xi or Haozhe) |
+| [P2](#p2) | How does the table reward reach DreamerV3's policy when its reward predictor misses it? | RQ3 | open, T35a complete (Cosmo) | T35b (Haozhe) |
+| [P3](#p3) | The train–unseen gap grows with training | RQ2 | partly solved, gap shrinks with more worlds for both methods | T39 PPO (Kevin) and T39b (Cosmo) done |
 | [P4](#p4) | Does DreamerV3's lead grow with the length of the tech-tree chain? | RQ1 | closed: small lead at every step, not significant | – |
-| [P5](#p5) | Learning per game step vs. per hour of compute | RQ1 | open | T37, T40 (Xi) |
+| [P5](#p5) | Learning per game step vs. per hour of compute | RQ1 | closed on setup B | T37, T40 done (Cosmo) |
 | [P6](#p6) | Not every method has a 500k run | validity | **solved** | T33 done (Kevin) |
 | [P7](#p7) | Main `size12m` result is a resumed run; GPU setups differ | validity | open | T32 (Haozhe) |
 | [P8](#p8) | Reward ablation not at the main model size | validity | experiment complete (R25); cross-setup interpretation qualified | T34 done; P7 setup caveat remains |
 | [P9](#p9) | RQ3 measured on replay memory, not on unseen-world games | validity | open | T15 (Haozhe), T16 (Kevin) |
-| [P10](#p10) | Seed variance is hidden by the "final" number | validity | open (new cases from T33, T39) | T36 (Xi) |
-| [P11](#p11) | Times from different machines are not comparable | validity | open | T37 (Xi) |
+| [P10](#p10) | Seed variance is hidden by the "final" number | validity | per-seed curves and AUC complete | T36 done (Cosmo) |
+| [P11](#p11) | Times from different machines are not comparable | validity | same-device comparison complete | T37 done (Cosmo) |
 | [P12](#p12) | Code behind R13–R16 is not in git | practical | open | T31 (Haozhe) |
 | [P13](#p13) | Result folders and summaries are inconsistent | practical | open | each owner |
 | [P14](#p14) | Which results get space in the final report | scope | **decision** | decided by all members once the 500k and mechanism runs are in |
@@ -350,19 +402,24 @@ choice we made, not something to measure) · **closed** (answered; new runs are 
      states higher in games that go on to place a table (+17% to +56%) and when the agent holds
      wood (+17% to +98%). Neither shows at 50k or 90k. ◐ This supports the hypothesis but does not
      prove it.
+  2. T35a (Cosmo, setup B) pairs R26 with R12 by training seed on the sparse task. Both use
+     `size1m`, ratio 128, bf16, 250k steps and the same evaluation worlds. R26 sets
+     `agent.loss_scales.repval` from 0.3 to 0. The branch still computes diagnostics and the
+     imagined value loss stays active (see `dreamerv3/agent.py` in the pinned submodule).
+     At exactly 250k, held-out success is 44.7% (64 / 16 / 54%) vs 46.7% (60 / 38 / 42%) for R12.
+     The paired change is −2.0 ± 17.8 points (mean ± seed SD). Pooling 240k and 250k gives 42.3%
+     vs 38.3%. Mean held-out AUC over 0–250k is 26.64% vs 15.32%.
+     [Pairs](results/analysis/setup_b/t35a_paired.csv) · [Summary](results/analysis/setup_b/t35a_summary.csv)
+     · [Curves](figures/t35a_repval.png).
+- **Status:** the small model learned with zero direct replay-value loss. The three pairs leave
+  the size of the effect uncertain and do not identify which other signal drove learning.
 - **Next:**
-  - T35a (Xi, setup B): `size1m`, sparse reward, `repval` off, 250k × 3 seeds, compared with R12
-    on the same setup.
   - T35b (Haozhe): the same at `size12m`. T34 now satisfies the learning prerequisite;
     choose a setup matched to its Sparse baseline (R25 used L4/setup D) before running.
-- **If it works:** success falls to random level without `repval`, and the hypothesis is
-  confirmed.
-- **If it fails** (success stays high): the reward predictor must pass the signal during
-  imagination in a way the replay metrics miss. Then check its recall for each achievement type
-  on unseen-world games ([P9](#p9)).
+  - Check reward recall for each achievement on unseen-world games ([P9](#p9)).
 
 <a id="p3"></a>
-#### P3. The train–unseen gap grows with training · RQ2 · partly solved (PPO answered, DreamerV3 open)
+#### P3. The train–unseen gap grows with training · RQ2 · partly solved (both pool sweeps complete)
 - **Observed:** `size12m` goes from +1 (R13, 250k) to +16 points (R14, 500k), and PPO from +4 to
   +13 (R16). Unseen worlds are not harder in themselves: random play does better on them (4.5% vs 2.0%).
 - **Hypothesis:** with only 50 training worlds, longer training memorizes them.
@@ -372,8 +429,7 @@ choice we made, not something to measure) · **closed** (answered; new runs are 
   on the run's own pool, and the unseen worlds stay 10000–10099. PPO at 500k (where the gap was
   largest) × 3 seeds × N = 1 / 10 / 50 / 500, all on setup A, configs
   `worlds_ppo_cnn_pool{N}_500k.yaml`, results in `results/worlds_500k/`. Caching 500 worlds costs
-  ~35 MB per process (measured: 0.07 MB per world). The DreamerV3 side (T39b) needs only the same
-  config key.
+  ~35 MB per process (measured: 0.07 MB per world). T39b uses the same config key.
   - **Caveat:** N = 1 depends on what world 0 happens to look like. If N = 1 is an outlier, add
     other single worlds before reading a trend.
 - **Result (T39 PPO, 2026-12-01):** R20–R23, `results/worlds_500k/gap_by_worlds.md`,
@@ -394,16 +450,17 @@ choice we made, not something to measure) · **closed** (answered; new runs are 
     90k (10), 100k (50) and 150k (500) steps.
 - **What this says about the original observation:** R22 runs R16's settings on setup A and ends
   at +6, not +13. So with 50 worlds, PPO does not reliably memorize; R16's +13 is within the
-  spread between setups and seeds ([P7](#p7), [P10](#p10)). The open question is now DreamerV3:
-  does `size12m`'s +16 (R14) shrink with 500 worlds?
-- **Caveat:** N = 1 is world 0 only. We have not checked other single worlds.
-- **Next:** T39b (Xi on setup B or Haozhe on setup C, whichever fits `size12m`): DreamerV3 on 50
-  and 500 worlds first (the comparison that matters now), then 1 and 10 if time allows. Needs
-  only `env.train_pool: N` in the config; the key is in `main`.
-- **If it works** (for DreamerV3): its gap at 500 worlds falls well below +16, and the R14 gap was
-  memorizing.
-- **If it fails** (gap stays at ~+16 with 500 worlds): the gap is not about which worlds were
-  seen. Compare training and unseen worlds directly (for example, distance to the nearest tree).
+  spread between setups and seeds ([P7](#p7), [P10](#p10)).
+- **Result (T39b, Cosmo, setup B):** the DreamerV3 gap drops from +16.3 to +3.7 points between
+  50 and 500 worlds. Training success also falls, so the smaller gap alone does not establish
+  improved unseen performance. N = 1 uses world 0 only.
+- **500-world check:** R30 seed 1 scored 92% / 92% (train / unseen) at 480k, 0% / 0% at 490k
+  and 98% / 94% at 500k. An independent evaluation of those checkpoints with the same settings
+  reproduced [all 300 episode records](results/t39b_setup_b_500k/dreamerv3_size12m_pool500/seed1/recheck_480k_500k.json).
+  We retain 490k. The unseen difference (500 minus 50 worlds) is −2.0 points over the final two
+  checkpoints and +15.3 points at 500k alone. The reason for the dip remains open.
+- **Next:** inspect action frequencies around the dip and check other single training worlds.
+  Compare training and unseen worlds directly, including the distance to the nearest tree.
 
 <a id="p4"></a>
 #### P4. Does DreamerV3's lead grow with the length of the tech-tree chain? · RQ1 · closed
@@ -432,14 +489,15 @@ choice we made, not something to measure) · **closed** (answered; new runs are 
   updates itself when `plots/tech_tree.py` is rerun with new runs added to its list.
 
 <a id="p5"></a>
-#### P5. Learning per game step vs. per hour of compute · RQ1 · open
-- **Observed:** on setup C, PPO needs ~3 min for 500k steps and `size12m` needs ~4.5 h. Per game
-  step they are equal; per hour, PPO is about 90 times cheaper.
-- **Next:**
-  - T37 (Xi): cost table for all four methods on one machine ([P11](#p11)).
-  - T40 (Xi): give PPO the same wall-clock time `size12m` uses and compare success.
-- **If it fails** (PPO plateaus below `size12m` even with more time): that is a finding in favour
-  of DreamerV3 on this task.
+#### P5. Learning per game step vs. per hour of compute · RQ1 · closed on setup B
+- **Observed:** on setup C, PPO needs ~3 min for 500k steps and `size12m` needs ~4.5 h.
+- **Tried (T37, T40, Cosmo):** after the [same-device timing runs](#p11), pair PPO and DreamerV3
+  by training seed and time on setup B. The three PPO processes ran 2.1–5.0 s longer than their
+  paired budgets. The [table](results/analysis/setup_b/t40_walltime.csv) separates sampled steps
+  from the steps in completed PPO rollouts. Both policies use the same 50 worlds per split.
+- **Result:** PPO leads on unseen worlds in all three pairs. R29 uses the exact 500k snapshot
+  here, so its 75.3% differs from the pooled 77.0% in E6. The result applies to elapsed training
+  time on this machine. PPO had many more interactions with the environment.
 
 ### Validity problems (could a result be wrong or unfair?)
 <a id="p6"></a>
@@ -598,11 +656,11 @@ choice we made, not something to measure) · **closed** (answered; new runs are 
 - **Feeds:** [P2](#p2) (if the `repval` test fails).
 
 <a id="p10"></a>
-#### P10. Seed variance is hidden by the "final" number · open
+#### P10. Seed variance is hidden by the "final" number · per-seed analysis complete
 - **Observed:**
   - `size12m` seed 2 drops to 10% at 320k and is back to 82% at 330k.
   - `size1m` with the standard reward learns on 1 of 6 seeds (R11, R15).
-  - R14's AUC (80.9%) and "steps to 50%" (250k) cover only 247k–500k, so they cannot be compared
+  - R14's original partial-range AUC (80.9%) and "steps to 50%" (250k) cover only 247k–500k, so they cannot be compared
     with the other runs.
   - New from T33 (R17–R19): DQN 3-step peaks near 77% around 370–440k and ends at 67%, so its
     final number understates it. Plain DQN learns on 2 of 3 seeds at 500k (33 / 0 / 41%).
@@ -610,17 +668,32 @@ choice we made, not something to measure) · **closed** (answered; new runs are 
     (500 worlds). PPO's gap at 500k is +13 on setup C (R16) and +6 on setup A (R22) with the
     same settings. Three seeds cannot tell setup from seed here.
 - **Already there:** the [success-by-seed figure](figures/haozhe_stage2_crafter_standard_reward_500k/06_success_by_seed.png)
-  shows every seed of R14–R16 over 0–500k.
-- **Next:** T36 (Xi): the same per-seed view for every other run, plus an AUC over the full 0–500k
-  curve (R14's must include R13's 0–250k part). Per-seed final numbers for R20–R23 are already
-  in `results/worlds_500k/gap_by_worlds.csv`.
+  shows every seed of R14–R16 over 0–500k. The [PPO pool results](results/worlds_500k/gap_by_worlds.csv)
+  list final rates by seed for R20–R23.
+- **T36 (Cosmo):** [curves and normalized AUC](results/analysis/seed_auc/README.md) cover
+  R1–R30. R7–R9 have only one shared evaluation each per seed. R31 has only the initial and
+  time-limit evaluations, shown as [paired endpoints](figures/t40_walltime.png) against R29.
+- **Result:** including R13's early checkpoints in R14 gives 46.88% held-out AUC over 0–500k
+  vs 50.39% for R16 on setup C. The ordering flips for the final two checkpoints (77% vs 75%).
+  R30's [490k dip](#p3) illustrates why we show individual seeds alongside averages.
 
 <a id="p11"></a>
-#### P11. Times from different machines are not comparable · open
+#### P11. Times from different machines are not comparable · same-device runs complete
 - **Observed:** the project rule was that compute-cost numbers come from the M2 Max, but
   `size12m` cannot run there in reasonable time.
-- **Next:** T37 (Xi, setup B): time all four methods for 50k steps on one machine. The M2 Max table
-  ([results/timing](results/timing/summary.md)) stays as a laptop reference.
+- **T37 (Cosmo, setup B):** one standard-reward run per method or variant, seed 0, nominally
+  50k steps. We subtract the 10k timestamp from the 50k timestamp and divide by four.
+  This omits startup and the first 10k. PPO and PPO-LSTM finish their rollouts at 50,176 steps.
+  These [GPU run records](results/analysis/setup_b/t37_timing.csv) are separate from the
+  [idle M2 Max compute benchmark](results/timing/summary.md).
+
+| Method | Seconds / 10k (10k–50k) | Env steps / s | Whole training process (s) |
+|---|---:|---:|---:|
+| PPO | 8.19 | 1,221.1 | 152.4 |
+| PPO-LSTM | 21.32 | 469.1 | 216.0 |
+| DQN | 33.60 | 297.6 | 216.1 |
+| DQN 3-step | 34.51 | 289.8 | 222.5 |
+| DreamerV3 `size12m`, ratio 128 | 224.25 | 44.6 | 1,193.0 |
 
 ### Practical problems
 <a id="p12"></a>
@@ -706,7 +779,7 @@ help with planning, not deadlines.
 | Phase | Goal | Problems |
 |---|---|---|
 | 1 | Fix the validity problems that block the main table | ~~P6~~ (done), P7, P12; P8 experiment complete (setup caveat); ~~P4~~ (done) |
-| 2 | Mechanism and new axes | P2, P3 (PPO done), P9, P10, P11 |
+| 2 | Mechanism and new axes | P2 (T35a done, T35b pending), P9. P3, P5, P10 and P11 experiments complete |
 | – | **Scope decision**, by all members (report space only) | P14 |
 | 3 | Whatever is still open, plus anything the review adds | – |
 
@@ -729,7 +802,7 @@ Each person's problems, implementation, runs and analysis.
 |---|---|---|---|---|
 | **Kevin** (A) | P3, P4, P6, P9 (analysis) | `train_pool` key, tech-tree analysis, `wm_eval` on unseen-world games with per-achievement recall, report skeleton | model-free 500k runs, PPO number-of-worlds runs (~8 h on A) | RQ2 number of worlds, tech-tree depth, RQ3 on unseen worlds |
 | **Haozhe** (C) | P1, P7, P8, P12, P9 (data) | commit + test the resume launcher, unseen-world game collector, demo GIFs | `size12m`: from scratch, sparse × 3, `repval` off, optional `size25m` (~25 h on C) | does resuming matter; how much the reward matters at `size12m`; what the demos show |
-| **Xi** (B) | P2, P5, P10, P11 | `repval`-off configs, GPU timing script, per-seed curves + full-run AUC in `plots/`, wall-clock-matched PPO | `size1m` `repval` off × 3, cost table, wall-clock PPO, DreamerV3 number-of-worlds runs (~10–20 h on B) | how the reward reaches the policy (combining both `repval` runs); cost per hour of each method |
+| **Cosmo** (B) | P2, P3 (DreamerV3), P5, P10, P11 | `repval` weight ablation, per-seed curves and AUC, training-time matching | T35a, T36, T37, T39b and T40 complete | reward paths, generalization, seed variance and compute time |
 
 Machine hours are estimates scaled from measured times.
 
@@ -761,20 +834,22 @@ Machine hours are estimates scaled from measured times.
 | T41 | P1 | Optional: `size25m`, 250k, 1 seed | ~5 h (guess) | after the scope decision |
 | – | P13 | Move own results to experiment names, English summaries | – | now |
 
-### Xi, setup B (RTX 3070, 8 GB)
-- **Machine:** `size1m` trains 250k steps in ~0.8 h. Whether `size12m` fits in 8 GB is unknown:
-  it peaked at 8.2–8.7 GB on setup C, so a short test is needed.
-- **Focus:** how the reward reaches DreamerV3's policy (P2), compute cost (P5, P11), seed
-  variance (P10), and the DreamerV3 side of the number-of-worlds experiment if `size12m` fits.
+### Cosmo, setup B (RTX 3070, 8 GB)
+- **Machine:** `size1m` trains 250k steps in ~0.8 h. `size12m` fits in 8 GB with bf16 and
+  completed all twelve 500k runs at ratio 128.
+- **Focus:** how the reward reaches DreamerV3's policy (P2), training worlds (P3), compute
+  cost (P5, P11) and seed variance (P10).
 
-| Task | Problem | Job | Machine time (estimate) | Can start |
+| Task | Problem | Job | Setup B run time | Status |
 |---|---|---|---|---|
-| – | – | 10-minute test: does `size12m` fit in 8 GB? | 10 min | first |
-| T35a | P2 | `size1m`, sparse, `repval` off, 250k × 3 seeds; compare with R12 (same setup) | ~3.5 h with eval | now |
-| T37 | P11, P5 | Compute-cost table: all four methods, 50k steps each, on setup B | ~1 h | now |
-| T36 | P10 | Per-seed curves and full-run AUC for every run in `plots/` | none | now |
-| T40 | P5 | PPO given the same wall-clock time as `size12m` | a few hours | after T37 |
-| T39b | P3 | DreamerV3 on 50 and 500 worlds first (PPO shows no gap difference between them, so the question is whether `size12m`'s +16 shrinks), then 1 and 10, using Kevin's `train_pool` key (`size12m` if it fits, else Haozhe runs it) | 1–2 nights | now (key is in `main`) |
+| T35a | P2 | Sparse `size1m`, zero direct `repval` weight, 250k × 3 vs R12 | 2 h 31 min train + 1 h 3 min eval | done (R26) |
+| T37 | P11, P5 | Four methods and the 3-step DQN variant, 50k each | 33 min train | done |
+| T36 | P10 | Per-seed curves and normalized AUC | existing evaluations | done (R1–R30) |
+| T40 | P5 | PPO matched to R29 by training time | 8 h 55 min train + 10 min eval | done (R31) |
+| T39b | P3 | DreamerV3 on 1 / 10 / 50 / 500 worlds, 500k × 3 each | ~36 h 36 min train + 10 h 58 min eval | done (R27–R30) |
+
+The T39b total includes an estimate for training on one world with seed 1. All success
+rates come from the [shared evaluation records](results/t39b_setup_b_500k/).
 
 ## Repository layout
 - `rlproj/`: shared code.
@@ -789,7 +864,7 @@ Machine hours are estimates scaled from measured times.
 - `results/`: small CSV and JSON outputs (committed).
 - `figures/`: plots.
 - `runs/`: checkpoints and logs (not committed).
-- `tests/`: 32 unit tests.
+- `tests/`: unit and integration tests.
 - `third_party/`: the pinned DreamerV3 submodule; every local change is listed in `PATCHES.md`.
 
 ## Setup
@@ -808,11 +883,14 @@ git -C third_party/dreamerv3 apply ../patches/dreamerv3-report-wm-horizon.patch
 Use the same pinned DreamerV3 submodule and patch as above. The two GPU setups use different
 locks for now; choosing one for new comparisons is part of [P7](#p7).
 
-Setup B (JAX 0.4.33, used for R11–R12):
+Setup B (DreamerV3 for R11–R12 and R26–R30, separate SB3 environment for T37 and R31):
 ```bash
 uv venv --python 3.11 .venv-dreamer-cuda
 uv pip install --python .venv-dreamer-cuda/bin/python --link-mode copy \
   -r requirements-dreamer.lock "jax[cuda12]==0.4.33"
+uv venv --python 3.11 .venv-sb3-cuda
+uv pip install --python .venv-sb3-cuda/bin/python -r requirements-baseline-nvidia.lock \
+  --extra-index-url https://download.pytorch.org/whl/cu128
 ```
 
 Setup C (JAX 0.6.2 and torch 2.11 + CUDA 12.8, used for R13–R16):
@@ -850,6 +928,9 @@ C=configs/dreamer_size1m_r32_100k.yaml
 .venv-sb3/bin/python plots/summarize_results.py --exp main_500k   # also --exp worlds_500k
 .venv-sb3/bin/python plots/tech_tree.py                           # tech-tree depth (P4)
 .venv-sb3/bin/python plots/plot_worlds.py                         # number of worlds (P3)
+# Rebuild T35a, T36, T37, T39b and T40 from the shared results (no GPU or weights needed)
+.venv-sb3/bin/python plots/seed_curves_auc.py
+.venv-sb3/bin/python plots/summarize_setup_b.py
 # Held-out trajectories, using the CUDA venv for the source model (one seed per invocation)
 .venv-dreamer-cuda/bin/python scripts/collect_heldout.py \
   --config configs/collect_heldout_dreamer_size12m_500k.yaml --seed 0
@@ -863,6 +944,21 @@ for s in 0 1 2; do
   .venv-dreamer-cuda/bin/python scripts/eval_dreamer.py --config "$C" --seed "$s"
 done
 ```
+For setup B, use a separate checkout for retraining to keep the published run records intact.
+Use the loop above with each R26–R30 config. For T37, use the five `configs/t37_*.yaml` files
+with seed 0. Run `train_dreamer.py` for `size12m` and `train_sb3.py --no-eval` for the others.
+For R31, `train_sb3.py` reads each seed's training budget from the corresponding R29
+`train_process.json`. The large `total_steps` value is a safety ceiling. To time training
+and evaluation separately, run the two commands below for each seed.
+
+```bash
+C=configs/t40_ppo_walltime.yaml
+for s in 0 1 2; do
+  .venv-sb3-cuda/bin/python scripts/train_sb3.py --config "$C" --seed "$s" --no-eval
+  .venv-sb3-cuda/bin/python scripts/eval.py --config "$C" --seed "$s"
+done
+```
+
 R14 (`dreamer_size12m_r128_cuda_500k_resume`) cannot be reproduced from the repo yet ([P12](#p12)).
 
 ## T34 training: local or Colab

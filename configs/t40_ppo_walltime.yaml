@@ -1,0 +1,39 @@
+# T40, paired by training seed against the 50-world, 500k standard Dreamer on setup B.
+exp: t40_setup_b_walltime
+method: ppo_cnn
+algo: PPO
+policy: CnnPolicy
+# Positive rollout ceiling; the callback stops at this seed's measured Dreamer process time.
+# PPO uses constant learning/clip schedules so this ceiling does not change the optimizer.
+total_steps: 1000000000
+walltime_reference: t39b_setup_b_500k/dreamerv3_size12m_pool50
+
+n_envs: 8
+vec_env: subproc
+device: cuda
+warm_cache: true
+
+env:
+  target: place_table
+  reward_mode: crafter
+  length: 10000
+
+# Same Atari-style PPO hyperparameters as the existing PPO baselines.
+algo_kwargs:
+  n_steps: 128
+  n_epochs: 4
+  batch_size: 256
+  learning_rate: 2.5e-4
+  clip_range: 0.1
+  vf_coef: 0.5
+  ent_coef: 0.01
+
+eval:
+  every: 1000000000
+  n_episodes: 50
+  n_envs: 8
+  rng_seed: 1234
+  policy: sample
+  device: cpu
+  workers: 1
+  splits: [train, heldout]

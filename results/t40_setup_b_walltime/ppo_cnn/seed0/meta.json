@@ -1,0 +1,97 @@
+{
+  "started": "2026-12-11T00:40:58-05:00",
+  "command": [
+    "python",
+    "scripts/train_sb3.py",
+    "--config",
+    "configs/t40_ppo_walltime.yaml",
+    "--seed",
+    "0",
+    "--no-eval"
+  ],
+  "config_path": "configs/t40_ppo_walltime.yaml",
+  "config": {
+    "exp": "t40_setup_b_walltime",
+    "method": "ppo_cnn",
+    "algo": "PPO",
+    "policy": "CnnPolicy",
+    "total_steps": 1000000000,
+    "walltime_reference": "t39b_setup_b_500k/dreamerv3_size12m_pool50",
+    "n_envs": 8,
+    "vec_env": "subproc",
+    "device": "cuda",
+    "warm_cache": true,
+    "env": {
+      "target": "place_table",
+      "reward_mode": "crafter",
+      "length": 10000
+    },
+    "algo_kwargs": {
+      "n_steps": 128,
+      "n_epochs": 4,
+      "batch_size": 256,
+      "learning_rate": 0.00025,
+      "clip_range": 0.1,
+      "vf_coef": 0.5,
+      "ent_coef": 0.01
+    },
+    "eval": {
+      "every": 1000000000,
+      "n_episodes": 50,
+      "n_envs": 8,
+      "rng_seed": 1234,
+      "policy": "sample",
+      "device": "cpu",
+      "workers": 1,
+      "splits": [
+        "train",
+        "heldout"
+      ]
+    }
+  },
+  "git": {
+    "commit": "7183cd387c3145c8d9415bd29e23006a7f17debb",
+    "dirty": true
+  },
+  "hardware": {
+    "machine": "x86_64",
+    "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "cpu_count": 16,
+    "gpu": "NVIDIA GeForce RTX 3070"
+  },
+  "device": "cuda",
+  "python": "3.11.14",
+  "packages": {
+    "numpy": "1.26.4",
+    "crafter": "1.8.3",
+    "gymnasium": "1.4.0",
+    "torch": "2.11.0+cu128",
+    "stable_baselines3": "2.9.2",
+    "sb3_contrib": "2.9.2"
+  },
+  "load_avg_start": [
+    1.16650390625,
+    1.10791015625,
+    1.0908203125
+  ],
+  "seed": 0,
+  "model_device": "cuda",
+  "walltime_reference": "results/t39b_setup_b_500k/dreamerv3_size12m_pool50/seed0/train_process.json",
+  "budget_seconds": 10962.027053947999,
+  "completed_rollouts": 10906,
+  "optimized_env_steps": 11167744,
+  "finished": "2026-12-11T03:43:16-05:00",
+  "wall_clock_s": 10936.45,
+  "load_avg_end": [
+    2.4287109375,
+    2.5048828125,
+    2.56396484375
+  ],
+  "env_steps": 11167784,
+  "train_wall_clock_s": 10829.75,
+  "warmup_s": 58.68,
+  "wall_clock_per_10k_steps_s": 9.7,
+  "train_sps": 1031.2,
+  "torch_version": "2.11.0+cu128",
+  "n_train_episodes": 47781
+}

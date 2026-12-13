@@ -1,0 +1,13 @@
+exp,method,seed,ckpt_env_steps,wall_clock_s,split,n_episodes,success_rate,success_ci_lo,success_ci_hi,mean_return,mean_len,mean_steps_to_success,target,reward_mode
+t40_setup_b_walltime,ppo_cnn,1,0,0.086,train,50,0.2,0.1124,0.3304,1.44,176.5,124.7,collect_wood,crafter
+t40_setup_b_walltime,ppo_cnn,1,0,0.086,train,50,0.04,0.011,0.1346,1.44,176.5,160.0,place_table,crafter
+t40_setup_b_walltime,ppo_cnn,1,0,0.086,train,50,0.0,0.0,0.0714,1.44,176.5,,make_wood_pickaxe,crafter
+t40_setup_b_walltime,ppo_cnn,1,0,0.086,heldout,50,0.3,0.191,0.4375,1.58,173.28,102.13,collect_wood,crafter
+t40_setup_b_walltime,ppo_cnn,1,0,0.086,heldout,50,0.1,0.0435,0.2136,1.58,173.28,112.2,place_table,crafter
+t40_setup_b_walltime,ppo_cnn,1,0,0.086,heldout,50,0.0,0.0,0.0714,1.58,173.28,,make_wood_pickaxe,crafter
+t40_setup_b_walltime,ppo_cnn,1,11350912,10591.127,train,50,1.0,0.9286,1.0,13.58,267.16,13.68,collect_wood,crafter
+t40_setup_b_walltime,ppo_cnn,1,11350912,10591.127,train,50,1.0,0.9286,1.0,13.58,267.16,26.78,place_table,crafter
+t40_setup_b_walltime,ppo_cnn,1,11350912,10591.127,train,50,1.0,0.9286,1.0,13.58,267.16,27.86,make_wood_pickaxe,crafter
+t40_setup_b_walltime,ppo_cnn,1,11350912,10591.127,heldout,50,0.98,0.895,0.9965,10.98,249.08,19.67,collect_wood,crafter
+t40_setup_b_walltime,ppo_cnn,1,11350912,10591.127,heldout,50,0.92,0.8116,0.9685,10.98,249.08,36.09,place_table,crafter
+t40_setup_b_walltime,ppo_cnn,1,11350912,10591.127,heldout,50,0.88,0.7619,0.9438,10.98,249.08,33.98,make_wood_pickaxe,crafter

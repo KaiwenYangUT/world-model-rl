@@ -18,6 +18,9 @@ import os
 import sys
 import time
 
+# The optional process budget includes library imports and world-cache warm-up.
+_PROCESS_START = time.monotonic()
+
 import torch
 from sb3_contrib import RecurrentPPO
 from stable_baselines3 import DQN, PPO
@@ -46,13 +49,14 @@ class CheckpointAndLog(BaseCallback):
     """Saves a checkpoint every `every` env steps (and at step 0) with the training wall-clock
     so far, and logs every finished episode from the Monitor `episode` info."""
 
-    def __init__(self, every, ckpt_dir, clock):
+    def __init__(self, every, ckpt_dir, clock, deadline=None):
         super().__init__()
         self.every = every
         self.ckpt_dir = ckpt_dir
         self.clock = clock  # callable -> training seconds so far (excludes eval and warm-up)
         self.next_save = 0
         self.episodes = []
+        self.deadline = deadline
 
     def _save(self, steps):
         path = os.path.join(self.ckpt_dir, f"step_{steps}")
@@ -76,7 +80,7 @@ class CheckpointAndLog(BaseCallback):
         if self.num_timesteps >= self.next_save:
             self._save(self.next_save)
             self.next_save += self.every
-        return True
+        return self.deadline is None or time.monotonic() < self.deadline
 
 
 def train(cfg, seed, config_path):
@@ -84,6 +88,17 @@ def train(cfg, seed, config_path):
     ckpt_dir = os.path.join(run_dir, "ckpt")
     os.makedirs(ckpt_dir, exist_ok=True)
     os.makedirs(results_dir, exist_ok=True)
+    deadline = None
+    timing_reference = cfg.get("walltime_reference")
+    if timing_reference:
+        if cfg["algo"] != "PPO":
+            raise ValueError("Wall-clock training is implemented for PPO only")
+        reference_path = os.path.join("results", timing_reference, f"seed{seed}", "train_process.json")
+        with open(os.path.join(REPO_ROOT, reference_path)) as f:
+            budget = float(json.load(f)["elapsed_seconds"])
+        if not 0 < budget < float("inf"):
+            raise ValueError("Expected a positive, finite training time")
+        deadline = float(os.environ.get("TRAIN_PROCESS_STARTED_MONOTONIC", _PROCESS_START)) + budget
     meta = RunMeta(cfg, config_path=config_path, device=cfg["device"])
     meta.data["seed"] = seed
 
@@ -97,12 +112,27 @@ def train(cfg, seed, config_path):
 
     model = ALGOS[cfg["algo"]](cfg["policy"], venv, device=cfg["device"], seed=seed, verbose=0,
                                **cfg.get("algo_kwargs", {}))
+    if cfg["device"] == "cuda":
+        meta.data["model_device"] = str(model.device)
+        if model.device.type != "cuda":
+            raise RuntimeError(f"CUDA requested, model resolved to {model.device}")
+        meta.data["hardware"]["gpu"] = torch.cuda.get_device_name(model.device)
     start = time.perf_counter()
     callback = CheckpointAndLog(cfg["eval"]["every"], ckpt_dir,
-                                clock=lambda: time.perf_counter() - start)
+                                clock=lambda: time.perf_counter() - start, deadline=deadline)
     model.learn(cfg["total_steps"], callback=callback)
     train_s = time.perf_counter() - start
     final_steps = model.num_timesteps  # may overshoot total_steps by < one rollout
+    if deadline is not None:
+        if time.monotonic() < deadline:
+            raise RuntimeError("PPO reached its step ceiling before its paired time budget")
+        callback._save(final_steps)
+        rollout_steps = model.n_steps * model.n_envs
+        # The callback stops collection before the final rollout can be optimized.
+        completed_rollouts = (final_steps - 1) // rollout_steps
+        meta.data.update(walltime_reference=reference_path, budget_seconds=budget,
+                         completed_rollouts=completed_rollouts,
+                         optimized_env_steps=completed_rollouts * rollout_steps)
     venv.close()
 
     with open(os.path.join(results_dir, "train_episodes.csv"), "w", newline="") as f:
