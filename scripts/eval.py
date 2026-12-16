@@ -22,6 +22,7 @@ import time
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, REPO_ROOT)
 from rlproj.eval.harness import evaluate, summarize  # noqa: E402
+from rlproj.eval.checkpoints import CheckpointResults  # noqa: E402
 from rlproj.utils.config import load_config  # noqa: E402
 from rlproj.utils.csvlog import write_rows  # noqa: E402
 from rlproj.utils.meta import RunMeta  # noqa: E402
@@ -55,7 +56,8 @@ def _eval_checkpoint(args):
 
 def eval_run(cfg, seed, config_path=None):
     rel = os.path.join(cfg["exp"], cfg["method"], f"seed{seed}")
-    ckpts = glob.glob(os.path.join(REPO_ROOT, "runs", rel, "ckpt", "step_*.zip"))
+    ckpts = [p for p in glob.glob(os.path.join(REPO_ROOT, "runs", rel, "ckpt", "step_*.zip"))
+             if re.search(r"step_\d+\.zip$", p) and os.path.isfile(p[:-4] + ".json")]
     ckpts.sort(key=lambda p: int(re.search(r"step_(\d+)\.zip$", p).group(1)))
     if not ckpts:
         raise SystemExit(f"no checkpoints under runs/{rel}/ckpt")
@@ -64,6 +66,21 @@ def eval_run(cfg, seed, config_path=None):
     meta = RunMeta(cfg, config_path=config_path, device=cfg["eval"].get("device", "cpu"))
     meta.data["seed"] = seed
     t0 = time.perf_counter()
+    if cfg.get("checkpoint_progress"):
+        results = CheckpointResults(results_dir)
+        for path in ckpts:
+            step = int(re.search(r"step_(\d+)\.zip$", path).group(1))
+            if step in results.steps:
+                continue
+            steps, rows, episodes = _eval_checkpoint((cfg, seed, path))
+            results.add(steps, rows, episodes)
+            pt = next(r for r in rows if r["split"] == "heldout"
+                      and r["target"] == cfg["env"]["target"])
+            print(f"[eval] {cfg['method']} seed {seed} step {steps}: "
+                  f"heldout success {pt['success_rate']:.2f}", flush=True)
+        meta.finish(os.path.join(results_dir, "eval_meta.json"), n_checkpoints=len(results.steps),
+                    eval_wall_clock_s=round(time.perf_counter() - t0, 2))
+        return
     jobs = [(cfg, seed, p) for p in ckpts]
     with multiprocessing.get_context("spawn").Pool(cfg["eval"].get("workers", 1)) as pool:
         out = []

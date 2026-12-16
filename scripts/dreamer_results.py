@@ -27,18 +27,18 @@ import numpy as np
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, REPO_ROOT)
-from rlproj.envs.crafter_task import TRACKED_ACHIEVEMENTS  # noqa: E402
+from rlproj.envs.tasks import achievements  # noqa: E402
 from rlproj.eval.harness import summarize  # noqa: E402
 from rlproj.utils.config import load_config  # noqa: E402
 from rlproj.utils.csvlog import write_rows  # noqa: E402
 
 TRAIN_COLUMNS = (["env_steps", "wall_clock_s", "env_index", "world_seed", "return", "length",
-                  "success"] + [f"first_{a}" for a in TRACKED_ACHIEVEMENTS])
+                  "success"])
 
 
 def read_jsonl(path):
     with open(path) as f:
-        return [json.loads(line) for line in f if line.strip()]
+        return [json.loads(line) for line in f if line.strip() and line.endswith("\n")]
 
 
 def main():
@@ -47,6 +47,7 @@ def main():
     parser.add_argument("--seed", type=int, required=True)
     args = parser.parse_args()
     cfg = load_config(args.config)
+    tracked = achievements(cfg["env"], tracked=True)
     rel = os.path.join(cfg["exp"], cfg["method"], f"seed{args.seed}")
     ep_dir = os.path.join(REPO_ROOT, "runs", rel, "episodes")
     out_dir = os.path.join(REPO_ROOT, "results", rel)
@@ -81,9 +82,10 @@ def main():
                    "env_index": e["env_index"], "world_seed": e["world_seed"],
                    "return": round(e["return"], 4), "length": e["length"],
                    "success": e["success"],
-                   **{f"first_{a}": e[f"first_{a}"] for a in TRACKED_ACHIEVEMENTS}}
+                   **{f"first_{a}": e[f"first_{a}"] for a in tracked}}
                   for e in train]
-    write_rows(os.path.join(out_dir, "train_episodes.csv"), train_rows, TRAIN_COLUMNS)
+    write_rows(os.path.join(out_dir, "train_episodes.csv"), train_rows,
+               TRAIN_COLUMNS + [f"first_{a}" for a in tracked])
 
     # Eval rounds: episodes separated by more than half the report interval start a new round.
     gap = 0.5 * float(cfg["dreamer_flags"].get("run.report_every", 300))

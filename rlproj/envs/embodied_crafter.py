@@ -15,13 +15,16 @@ import elements
 import embodied
 import numpy as np
 
-from rlproj.envs.crafter_task import TRACKED_ACHIEVEMENTS, make_env
+from rlproj.envs.tasks import achievements, make_env, reward_key
 
 
 class EmbodiedCrafterTask(embodied.Env):
 
     def __init__(self, env_cfg, split, seed, episode_log=None):
         self._task = make_env(env_cfg, split, seed=seed)
+        self._reward_key = reward_key(env_cfg)
+        self._return_key = self._reward_key.replace("_reward", "_return")
+        self._tracked = achievements(env_cfg, tracked=True)
         self._split = split
         self._log = episode_log
         self._done = True
@@ -37,7 +40,7 @@ class EmbodiedCrafterTask(embodied.Env):
             "is_last": elements.Space(bool),
             "is_terminal": elements.Space(bool),
             "log/success": elements.Space(np.float32),
-            "log/crafter_reward": elements.Space(np.float32),
+            f"log/{self._reward_key}": elements.Space(np.float32),
         }
 
     @property
@@ -52,7 +55,7 @@ class EmbodiedCrafterTask(embodied.Env):
             image, info = self._task.reset()
             self._done = False
             self._episode = {"split": self._split, "world_seed": info["world_seed"],
-                             "length": 0, "return": 0.0, "crafter_return": 0.0}
+                             "length": 0, "return": 0.0, self._return_key: 0.0}
             return self._obs(image, 0.0, False, False, True, 0.0, 0.0)
         image, reward, terminated, truncated, info = self._task.step(int(action["action"]))
         self._env_steps += 1
@@ -60,19 +63,22 @@ class EmbodiedCrafterTask(embodied.Env):
         ep = self._episode
         ep["length"] += 1
         ep["return"] += float(reward)
-        ep["crafter_return"] += float(info["crafter_reward"])
+        raw_reward = float(info[self._reward_key])
+        ep[self._return_key] += raw_reward
         if self._done and self._log:
             ep.update(time=time.time(), env_steps=self._env_steps, success=bool(info["success"]),
                       terminated=bool(terminated), truncated=bool(truncated),
-                      **{f"first_{a}": info["first_unlock"][a] for a in TRACKED_ACHIEVEMENTS})
+                      **{f"first_{a}": info["first_unlock"][a] for a in self._tracked})
             with open(self._log, "a") as f:
                 f.write(json.dumps(ep) + "\n")
         return self._obs(image, reward, self._done, terminated, False,
-                         float(info["success"]), info["crafter_reward"])
+                         float(info["success"]), raw_reward)
 
-    @staticmethod
-    def _obs(image, reward, is_last, is_terminal, is_first, success, crafter_reward):
+    def close(self):
+        self._task.close()
+
+    def _obs(self, image, reward, is_last, is_terminal, is_first, success, raw_reward):
         return {"image": image, "reward": np.float32(reward), "is_first": is_first,
                 "is_last": bool(is_last), "is_terminal": bool(is_terminal),
                 "log/success": np.float32(success),
-                "log/crafter_reward": np.float32(crafter_reward)}
+                f"log/{self._reward_key}": np.float32(raw_reward)}

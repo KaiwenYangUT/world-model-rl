@@ -32,6 +32,7 @@ os.environ["PYTHONPATH"] = os.pathsep.join(
 
 from rlproj.utils.config import load_config  # noqa: E402
 from rlproj.utils.meta import RunMeta  # noqa: E402
+from rlproj.envs.tasks import is_doorkey  # noqa: E402
 
 EVAL_SPLITS = ("train", "heldout")  # eval env index -> split
 
@@ -61,7 +62,7 @@ def save_step_checkpoint(agent, root, env_steps, t0):
     print(f"[train_dreamer] step checkpoint {path}", flush=True)
 
 
-def with_step_checkpoints(make_agent, make_logger, every, root, t0):
+def with_step_checkpoints(make_agent, make_logger, every, root, t0, *, action_steps=False):
     """Wrap upstream's make_agent / make_logger so the agent saves itself every `every` env
     steps. The env-step counter is the logger's step (upstream: `step = logger.step`, which the
     train driver increments once per env step); the check runs before each train-mode policy
@@ -69,8 +70,18 @@ def with_step_checkpoints(make_agent, make_logger, every, root, t0):
     state = {"next": 0, "last": None}
 
     def make_logger_():
-        state["logger"] = make_logger()
-        return state["logger"]
+        logger = make_logger()
+        state["logger"] = logger
+        if action_steps:
+            increment = logger.step.increment
+            state["action_flags"] = iter(())
+
+            def increment_action(amount=1):
+                if next(state["action_flags"], True):
+                    increment(amount)
+
+            logger.step.increment = increment_action
+        return logger
 
     def make_agent_():
         agent = make_agent()
@@ -84,6 +95,10 @@ def with_step_checkpoints(make_agent, make_logger, every, root, t0):
                     save_step_checkpoint(agent, root, steps, t0)
                     state["last"] = steps
                     state["next"] = (steps // every + 1) * every
+                if action_steps:
+                    # The pinned train_eval driver calls policy before incrementing the logger
+                    # once per slot. Reset-only observations have no Gymnasium action step.
+                    state["action_flags"] = iter(~obs["is_first"])
             return policy(carry, obs, mode=mode)
 
         agent.policy = policy_
@@ -95,7 +110,8 @@ def with_step_checkpoints(make_agent, make_logger, every, root, t0):
         # right after the step_100000 save; a near-duplicate would count twice in "last 2").
         if "agent" in state and "logger" in state:
             steps = int(state["logger"].step)
-            if state["last"] is None or steps - state["last"] >= every // 2:
+            if (state["last"] is None or steps - state["last"] >= every // 2
+                    or (action_steps and steps >= state["next"])):
                 save_step_checkpoint(state["agent"], root, steps, t0)
 
     return make_agent_, make_logger_, finish
@@ -126,21 +142,28 @@ def main():
     jax_device = cfg.get("dreamer_flags", {}).get("jax.platform", "cpu")
     meta = RunMeta(cfg, config_path=args.config, device=f"{jax_device} (jax)")
     meta.data["seed"] = args.seed
+    meta_path = os.path.join(results_dir, "meta.json")
+    action_steps = is_doorkey(cfg["env"])
+    if cfg.get("checkpoint_progress"):
+        meta.write(meta_path)
     t0 = time.time()
 
     import embodied
     from dreamerv3 import main as dreamer_main
 
     original = embodied.run.train_eval
+    if action_steps:
+        # Upstream also constructs an environment to discover the agent's action space.
+        dreamer_main.make_env = partial(make_crafter_env, cfg["env"], None, "train")
 
     def train_eval(make_agent, make_replay_train, make_replay_eval, make_env_train,
                    make_env_eval, make_stream, make_logger, run_args):
-        config = make_env_train.args[0]  # partial(make_env, config)
+        config = make_agent.args[0]  # upstream partial(make_agent, config)
         finish = None
         if cfg.get("ckpt_every_steps"):
             make_agent, make_logger, finish = with_step_checkpoints(
                 make_agent, make_logger, int(cfg["ckpt_every_steps"]),
-                os.path.join(run_dir, "ckpt_steps"), t0)
+                os.path.join(run_dir, "ckpt_steps"), t0, action_steps=action_steps)
         result = original(make_agent, make_replay_train, make_replay_eval,
                           partial(make_crafter_env, cfg["env"], log_dir, "train", config),
                           partial(make_crafter_env, cfg["env"], log_dir, "eval", config),
@@ -156,7 +179,7 @@ def main():
     print("dreamerv3 argv:", " ".join(argv), flush=True)
     dreamer_main.main(argv)
     import jax
-    meta.finish(os.path.join(results_dir, "meta.json"), argv=argv, jax_version=jax.__version__)
+    meta.finish(meta_path, argv=argv, jax_version=jax.__version__)
 
 
 if __name__ == "__main__":

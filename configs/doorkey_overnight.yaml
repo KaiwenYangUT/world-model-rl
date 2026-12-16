@@ -1,0 +1,60 @@
+# One fixed protocol for the December 16 second-environment study.
+exp: doorkey_overnight
+cutoff: "2026-12-16T18:00:00-05:00"
+seeds: [0, 1, 2]
+env: {name: doorkey, target: reach_goal, reward_mode: native}
+total_steps: 100000
+eval:
+  every: 10000
+  n_episodes: 24
+  n_envs: 8
+  rng_seed: 1234
+  policy: sample
+  device: cpu
+  splits: [train, heldout]
+
+sb3:
+  n_envs: 4
+  vec_env: dummy
+  torch_threads: 2
+  algo_kwargs: &ppo
+    n_steps: 128
+    n_epochs: 4
+    batch_size: 256
+    learning_rate: 0.00025
+    clip_range: 0.1
+    vf_coef: 0.5
+    ent_coef: 0.01
+
+methods:
+  ppo_cnn: {algo: PPO, policy: CnnPolicy}
+  ppo_residual_cnn: {algo: PPO, policy: CnnPolicy, residual_cnn: true}
+  ppo_lstm:
+    algo: RecurrentPPO
+    policy: CnnLstmPolicy
+    algo_kwargs:
+      <<: *ppo
+      policy_kwargs: {enable_critic_lstm: false, lstm_hidden_size: 128}
+  dreamerv3_size12m:
+    dreamer_flags: &dreamer
+      configs: [size12m]
+      batch_size: 16
+      batch_length: 64
+      run.train_ratio: 128
+      run.envs: 1  # Save at exact action-step checkpoints, excluding reset-only observations.
+      run.eval_envs: 2
+      run.report_every: -1  # Shared checkpoint evaluation provides the reported curves.
+      run.save_every: -1    # Retain agent-only grid checkpoints, with no replay copies after startup.
+      run.log_every: 30
+      replay.size: 100000
+      jax.compute_dtype: float32
+      jax.prealloc: false
+      logger.outputs: [jsonl]
+  dreamerv3_size1m:
+    dreamer_flags:
+      <<: *dreamer
+      configs: [size1m]
+
+queues:
+  cosmo: [random, ppo_cnn, ppo_lstm]
+  haozhe: [dreamerv3_size12m]

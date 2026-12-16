@@ -16,13 +16,9 @@ Imports only numpy, crafter, and gymnasium (via rlproj.envs).
 import crafter
 import numpy as np
 
-from rlproj.envs.crafter_task import (
-    NOT_UNLOCKED,
-    SPLITS,
-    TRACKED_ACHIEVEMENTS,
-    make_env,
-    split_pool,
-)
+from rlproj.envs.crafter_task import NOT_UNLOCKED, SPLITS
+from rlproj.envs.tasks import achievements as task_achievements
+from rlproj.envs.tasks import make_env, reward_key, split_pool
 from rlproj.eval.metrics import wilson_ci
 
 ACHIEVEMENTS = tuple(crafter.constants.achievements)
@@ -48,6 +44,9 @@ def evaluate(adapter, env_cfg, split, n_episodes, rng_seed, n_envs=8, env_fn=Non
     `env_fn(env_cfg, split)` replaces make_env (tests use it).
     """
     env_fn = env_fn or make_env
+    names = task_achievements(env_cfg)
+    raw_reward = reward_key(env_cfg)
+    raw_return = raw_reward.replace("_reward", "_return")
     world_seeds = eval_world_seeds(split, n_episodes, rng_seed, pool=split_pool(env_cfg, split))
     n = min(n_envs, n_episodes)
     envs = [env_fn(env_cfg, split) for _ in range(n)]
@@ -64,8 +63,8 @@ def evaluate(adapter, env_cfg, split, n_episodes, rng_seed, n_envs=8, env_fn=Non
         next_episode += 1
         ob, _ = envs[slot].reset(options={"world_seed": world_seeds[index]})
         current[slot] = {"split": split, "episode": index, "world_seed": world_seeds[index],
-                         "length": 0, "return": 0.0, "crafter_return": 0.0,
-                         "first": dict.fromkeys(ACHIEVEMENTS, NOT_UNLOCKED)}
+                         "length": 0, "return": 0.0, raw_return: 0.0,
+                         "first": dict.fromkeys(names, NOT_UNLOCKED)}
         first[slot] = True
         return ob
 
@@ -81,21 +80,24 @@ def evaluate(adapter, env_cfg, split, n_episodes, rng_seed, n_envs=8, env_fn=Non
             ob, reward, terminated, truncated, info = envs[slot].step(int(actions[slot]))
             rec["length"] += 1
             rec["return"] += float(reward)
-            rec["crafter_return"] += float(info["crafter_reward"])
+            rec[raw_return] += float(info[raw_reward])
             for name, count in info["achievements"].items():
                 if count > 0 and rec["first"][name] == NOT_UNLOCKED:
                     rec["first"][name] = rec["length"]
             if terminated or truncated:
                 firsts = rec.pop("first")
                 rec.update(terminated=bool(terminated), truncated=bool(truncated),
-                           **{f"first_{name}": firsts[name] for name in ACHIEVEMENTS})
+                           **{f"first_{name}": firsts[name] for name in names})
                 rec["return"] = round(rec["return"], 6)
-                rec["crafter_return"] = round(rec["crafter_return"], 6)
+                rec[raw_return] = round(rec[raw_return], 6)
                 episodes[rec["episode"]] = rec
                 current[slot] = None
                 if next_episode < n_episodes:
                     ob = start(slot)
             obs[slot] = ob
+    for env in envs:
+        if hasattr(env, "close"):
+            env.close()
     return episodes
 
 
@@ -109,7 +111,7 @@ def summarize(episodes, env_cfg, exp, method, seed, ckpt_env_steps, wall_clock_s
     none succeeded).
     """
     target = env_cfg.get("target", "place_table")
-    names = achievements or tuple(dict.fromkeys(TRACKED_ACHIEVEMENTS + (target,)))
+    names = achievements or tuple(dict.fromkeys(task_achievements(env_cfg, tracked=True) + (target,)))
     rows = []
     for split in dict.fromkeys(e["split"] for e in episodes):
         eps = [e for e in episodes if e["split"] == split]

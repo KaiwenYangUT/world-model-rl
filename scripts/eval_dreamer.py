@@ -32,6 +32,7 @@ from wm_eval import build_config  # noqa: E402  (sets sys.path for rlproj and dr
 import numpy as np  # noqa: E402
 
 from rlproj.adapters.dreamer import DreamerAdapter  # noqa: E402
+from rlproj.eval.checkpoints import CheckpointResults  # noqa: E402
 from rlproj.eval.harness import evaluate, summarize  # noqa: E402
 from rlproj.utils.config import load_config  # noqa: E402
 from rlproj.utils.csvlog import write_rows  # noqa: E402
@@ -64,9 +65,10 @@ def score(agent, cfg, ev, seed, steps, wall):
         rows += summarize(eps, cfg["env"], exp=cfg["exp"], method=cfg["method"], seed=seed,
                           ckpt_env_steps=steps, wall_clock_s=wall)
         episodes += [dict(e, ckpt_env_steps=steps) for e in eps]
-        pt = next(r for r in rows if r["split"] == split and r["target"] == "place_table")
+        target = cfg["env"].get("target", "place_table")
+        pt = next(r for r in rows if r["split"] == split and r["target"] == target)
         print(f"[eval_dreamer] {cfg['method']} seed {seed} @ {steps} steps, {split}: "
-              f"place_table {pt['success_rate']:.2f}, return {pt['mean_return']:.2f}",
+              f"{target} {pt['success_rate']:.2f}, return {pt['mean_return']:.2f}",
               flush=True)
     return rows, episodes
 
@@ -98,24 +100,35 @@ def main():
     os.makedirs(results_dir, exist_ok=True)
 
     step_dirs = glob.glob(os.path.join(REPO_ROOT, "runs", rel, "ckpt_steps", "step_*"))
-    step_dirs = [d for d in step_dirs if os.path.exists(os.path.join(d, "done"))]
+    step_dirs = [d for d in step_dirs if os.path.exists(os.path.join(d, "done"))
+                 and os.path.exists(os.path.join(d, "info.json"))]
     step_dirs.sort(key=lambda d: int(re.search(r"step_(\d+)$", d).group(1)))
     if step_dirs:
         t0 = time.perf_counter()
         rows, episodes = [], []
+        results = CheckpointResults(results_dir) if cfg.get("checkpoint_progress") else None
         for d in step_dirs:
             with open(os.path.join(d, "info.json")) as f:
                 info = json.load(f)
+            if results is not None and info["env_steps"] in results.steps:
+                continue
             elements.checkpoint.load(d, dict(agent=agent.load))
             r, e = score(agent, cfg, ev, args.seed, info["env_steps"], info["wall_clock_s"])
-            rows += r
-            episodes += e
-        write(results_dir, "eval", rows, episodes)
+            if results is None:
+                rows += r
+                episodes += e
+            else:
+                results.add(info["env_steps"], r, e)
+        if results is None:
+            write(results_dir, "eval", rows, episodes)
         meta.finish(os.path.join(results_dir, "eval_meta.json"), n_checkpoints=len(step_dirs),
                     eval_wall_clock_s=round(time.perf_counter() - t0, 2), eval=ev)
         print(f"[eval_dreamer] wrote {len(step_dirs)} checkpoints to results/{rel}/eval.csv",
               flush=True)
         return
+
+    if cfg.get("checkpoint_progress"):
+        raise SystemExit(f"no complete step checkpoints under runs/{rel}/ckpt_steps")
 
     ckpt_dir = elements.Path(logdir) / "ckpt"
     ckpt_name = (ckpt_dir / "latest").read_text().strip()

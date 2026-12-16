@@ -11,7 +11,7 @@ import time
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 PACKAGES = ("numpy", "crafter", "gymnasium", "torch", "stable_baselines3", "sb3_contrib",
-            "jax", "jaxlib")
+            "jax", "jaxlib", "minigrid", "pygame-ce")
 
 
 def _run(cmd):
@@ -38,6 +38,11 @@ def hardware_info():
         for name, key in keys.items():
             value = _run(["sysctl", "-n", key])
             info[name] = int(value) if value and value.isdigit() else value
+    elif sys.platform == "linux":
+        gpus = _run(["nvidia-smi", "--query-gpu=name,driver_version,memory.total",
+                     "--format=csv,noheader"])
+        if gpus:
+            info["nvidia_gpus"] = gpus.splitlines()
     return info
 
 
@@ -74,7 +79,12 @@ class RunMeta:
         self.data["wall_clock_s"] = round(time.perf_counter() - self._t0, 2)
         self.data["load_avg_end"] = list(os.getloadavg())
         self.data.update(extra)
-        with open(path, "w") as f:
+        self.write(path)
+        return self.data
+
+    def write(self, path):
+        pending = os.fspath(path) + ".tmp"
+        with open(pending, "w") as f:
             json.dump(self.data, f, indent=2, default=str)
             f.write("\n")
-        return self.data
+        os.replace(pending, path)

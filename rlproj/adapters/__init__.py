@@ -31,9 +31,12 @@ class Adapter:
 class RandomAdapter(Adapter):
     """Uniform random actions; the random baseline and harness tests."""
 
+    def __init__(self, n_actions=N_ACTIONS):
+        self.n_actions = n_actions
+
     def reset(self, n, seed):
         self._n = n
         self._rng = np.random.default_rng(seed)
 
     def act(self, obs, first):
-        return self._rng.integers(N_ACTIONS, size=self._n)
+        return self._rng.integers(self.n_actions, size=self._n)

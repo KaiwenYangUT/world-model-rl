@@ -4,6 +4,8 @@ ECE1508 reinforcement learning course project. We compare four reinforcement-lea
 methods on **Crafter**, a 2D Minecraft-like game with sparse rewards and a partial view of
 the world, under the same budget of game steps and the same evaluation code.
 
+[Run the DoorKey overnight queue](#doorkey-overnight-queue) · [Review Crafter results](#results)
+
 **Status (2026-12-15).** T34 and T42 complete the four-method Sparse comparison at 500k.
 DreamerV3 `size12m` first sustains 50% held-out worktable success at 40k steps and PPO CNN
 at 80k. Over the final two checkpoints, their scores are 87.0% and 94.7%, respectively.
@@ -924,6 +926,71 @@ uv pip install --python venv_baseline/bin/python -r requirements-baseline-nvidia
 uv venv --python 3.11 venv_dreamer
 uv pip install --python venv_dreamer/bin/python -r requirements-dreamer-nvidia.lock
 ```
+
+## DoorKey overnight queue
+
+### Run on the GPUs
+
+**Freeze results by 6 p.m. Toronto time on Wednesday, December 16.**
+
+| GPU operator | Run order |
+|---|---|
+| Cosmo · RTX 3070 | Random reference → PPO → PPO-LSTM → optional PPO residual CNN with `--with-residual` |
+| Haozhe · RTX 5070 Ti | DreamerV3 `size12m` → optional `size1m` with `--with-scale` |
+
+Each trained method uses seeds 0–2 at 100k action steps per seed. Run only your block from
+the repo root, using your existing Python 3.11 CUDA environment. For DreamerV3, initialize
+the pinned submodule if needed. [Setup](#setup)
+
+```bash
+# Cosmo · SB3
+uv pip install --python venv_baseline/bin/python minigrid==3.2.0
+venv_baseline/bin/python scripts/run_doorkey_queue.py --role cosmo
+
+# Haozhe · DreamerV3
+uv pip install --python venv_dreamer/bin/python minigrid==3.2.0
+venv_dreamer/bin/python scripts/run_doorkey_queue.py --role haozhe
+```
+
+Each algorithm runs a smoke test before its formal seeds. Add `--inspect` to preview
+the queue or `--smoke` to run the checks alone. Over SSH, start the queue inside tmux.
+The queue reserves the last 4 minutes for SB3 evaluation and 12 minutes for Dreamer
+evaluation. To change the freeze, use `--until` with a UTC offset.
+
+### Recover and share results
+
+- Follow queue events in `runs/doorkey_overnight/queue/<role>/events.jsonl`. Each seed
+  has its own logs and checkpoints, with evaluations at 10k-step intervals.
+- If a run is interrupted, rerun the same command to score saved checkpoints and continue
+  with the next seed. Add `--collect` with the same role and device to only score checkpoints.
+- At the freeze, share the CSV and JSON files from `results/doorkey_overnight/` with
+  the team. Keep the method and seed folders when combining both machines' outputs.
+
+Generate the held-out success plot and checkpoint table with
+`.venv-sb3/bin/python plots/plot_doorkey.py`. Both go under
+`runs/doorkey_overnight/report/`. The table lists the seed IDs at each checkpoint so
+the report can compare matched steps and identify partial coverage.
+
+### Report focus and follow-up
+
+DoorKey 6×6 uses partial 64×64 RGB, its native reward, and one fixed split of 24 training
+and 12 held-out layouts. Evaluate 24 episodes per split at each checkpoint. Report goal
+success by training step, with key pickup and door unlock as diagnostics. Keep the
+Crafter map-count sweep as supporting material. [DoorKey task](https://minigrid.farama.org/environments/minigrid/DoorKeyEnv/) · [RGB wrapper](https://minigrid.farama.org/api/wrapper/)
+
+The optional PPO encoder ablation adds a parameter-free residual connection around
+NatureCNN's final convolution. It runs after the ordinary PPO control and uses the
+same parameter count, optimizer, reward, maps, seeds and interaction budget. Compare
+it with ordinary PPO at common checkpoints. [SB3 feature extractors](https://stable-baselines3.readthedocs.io/en/master/guide/custom_policy.html)
+
+After the primary Dreamer queue, the optional `size1m` run tests capacity at the same
+interaction budget and replay ratio. A later Sparse Crafter experiment would give
+table-reward transitions 4× weight in Dreamer's reward prediction loss, with mean-one
+normalization. Compare against R12 using matched seeds, model size, maps, hardware and
+step budget. Check parity at unit weight, then measure policy success and reward-event
+precision and recall on a frozen replay sample. Estimate 1–2 hours for implementation
+and smoke testing, plus 1–1½ hours for one treatment seed or 3–4 GPU hours for three
+if the existing controls can be reused. [Reward head](third_party/dreamerv3/dreamerv3/agent.py#L173)
 
 ## Reproduce
 ```bash
