@@ -957,6 +957,13 @@ the queue or `--smoke` to run the checks alone. Over SSH, start the queue inside
 The queue reserves the last 4 minutes for SB3 evaluation and 12 minutes for Dreamer
 evaluation. To change the freeze, use `--until` with a UTC offset.
 
+### DreamerV3 size12m results
+
+Haozhe completed seeds 0–2 on Colab L4. Each seed reached 100k action steps and
+completed all 11 shared checkpoint evaluations. At 100k, goal success was **72/72
+(100%)** on training layouts and **67/72 (93.1%)** on held-out layouts. Held-out
+counts by seed were 23/24, 22/24, and 22/24. [Colab notebook](notebooks/train_doorkey_colab.ipynb) · [Per-seed results](results/doorkey_overnight/dreamerv3_size12m/)
+
 ### Recover and share results
 
 - Follow queue events in `runs/doorkey_overnight/queue/<role>/events.jsonl`. Each seed

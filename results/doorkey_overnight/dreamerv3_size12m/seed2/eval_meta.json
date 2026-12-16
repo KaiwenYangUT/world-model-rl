@@ -1,0 +1,107 @@
+{
+  "started": "2026-12-16T10:30:23+00:00",
+  "command": [
+    "/content/world-model-rl-doorkey/.venv-dreamer/bin/python",
+    "/content/world-model-rl-doorkey/scripts/eval_dreamer.py",
+    "--config",
+    "/content/world-model-rl-doorkey/runs/doorkey_overnight/queue/haozhe/doorkey_overnight_dreamerv3_size12m.yaml",
+    "--seed",
+    "2"
+  ],
+  "config_path": "/content/world-model-rl-doorkey/runs/doorkey_overnight/queue/haozhe/doorkey_overnight_dreamerv3_size12m.yaml",
+  "config": {
+    "checkpoint_progress": true,
+    "ckpt_every_steps": 10000,
+    "dreamer_flags": {
+      "batch_length": 64,
+      "batch_size": 16,
+      "configs": [
+        "size12m"
+      ],
+      "jax.compute_dtype": "float32",
+      "jax.platform": "cuda",
+      "jax.prealloc": false,
+      "logger.outputs": [
+        "jsonl"
+      ],
+      "replay.size": 100000,
+      "run.envs": 1,
+      "run.eval_envs": 2,
+      "run.log_every": 30,
+      "run.report_every": -1,
+      "run.save_every": -1,
+      "run.steps": 100000,
+      "run.train_ratio": 128
+    },
+    "env": {
+      "name": "doorkey",
+      "reward_mode": "native",
+      "target": "reach_goal"
+    },
+    "eval": {
+      "device": "cpu",
+      "every": 10000,
+      "n_envs": 8,
+      "n_episodes": 24,
+      "policy": "sample",
+      "rng_seed": 1234,
+      "splits": [
+        "train",
+        "heldout"
+      ]
+    },
+    "exp": "doorkey_overnight",
+    "method": "dreamerv3_size12m",
+    "total_steps": 100000
+  },
+  "git": {
+    "commit": "c89777c26068fd81cca23e8c2f5e52a9edccde3a",
+    "dirty": false
+  },
+  "hardware": {
+    "machine": "x86_64",
+    "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+    "cpu_count": 12,
+    "nvidia_gpus": [
+      "NVIDIA L4, 580.82.07, 23034 MiB"
+    ]
+  },
+  "device": "cuda (jax)",
+  "python": "3.11.18",
+  "packages": {
+    "numpy": "1.26.4",
+    "crafter": "1.8.3",
+    "gymnasium": "1.4.0",
+    "jax": "0.6.2",
+    "jaxlib": "0.6.2",
+    "minigrid": "3.2.0",
+    "pygame-ce": "2.5.8"
+  },
+  "load_avg_start": [
+    1.21142578125,
+    1.1806640625,
+    1.20947265625
+  ],
+  "seed": 2,
+  "finished": "2026-12-16T10:34:31+00:00",
+  "wall_clock_s": 247.28,
+  "load_avg_end": [
+    1.2890625,
+    1.25341796875,
+    1.23095703125
+  ],
+  "n_checkpoints": 11,
+  "eval_wall_clock_s": 141.48,
+  "eval": {
+    "n_episodes": 24,
+    "n_envs": 8,
+    "rng_seed": 1234,
+    "splits": [
+      "train",
+      "heldout"
+    ],
+    "device": "cpu",
+    "every": 10000,
+    "policy": "sample"
+  }
+}

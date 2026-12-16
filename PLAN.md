@@ -5,7 +5,7 @@
 > Statuses: `todo` · `in progress` · `done` · `blocked`.
 
 ## Current status
-- **Date:** 2026-12-15
+- **Date:** 2026-12-16
 - **Stage:** Stage 4. Preliminary results exist for RQ1–RQ3. DreamerV3 `size12m` (ratio 128, standard reward) matches PPO at 500k: **93.3% / 77.0%** vs **88.0% / 75.0%** place-table success (train / held-out, intervals overlap). `size1m` stays near random at 500k (1.7% / 3.0%).
 - **Where the plan lives:** README [Problem log](README.md#problem-log) (P1–P20, each with observed → hypothesis → tried → status → alternative → new problems), [Experiment map](README.md#experiment-map) (E1–E8), [Model scope](README.md#model-scope-start-broad-then-trim) and [Plan and work split](README.md#plan-and-work-split). Every task below names its problem ID.
 - **How we work:** each person owns a set of problems end to end on their own machine (design, code, test, run, analysis, problem-log update). Everyone is welcome to add their own ideas as new problem entries. Jobs over one night on the M2 Max go to a GPU; `size12m` work goes to the fastest GPU (setup C). Each comparison stays on one setup.
@@ -15,6 +15,7 @@
 - **Setup B:** T35a, T36, T37, T39b and T40 complete. No jobs running. The DreamerV3 gap fell from +64.0 to +3.7 points across 1–500 training worlds. In the equal-time comparison, unseen success was 94.7% for PPO and 75.3% for DreamerV3. [Results](results/analysis/setup_b/) · [Seed analysis](results/analysis/seed_auc/README.md).
 - **Latest completed runs (setup C).** T42 completed DQN 3-step, PPO-LSTM and PPO CNN under Sparse reward, 500k × 3 seeds per method (R32–R34). All 45,900 new evaluation games passed the map and success-count checks. Dreamer sustains 50% held-out success from 40k versus 80k for PPO CNN. Over 490k–500k, PPO CNN reaches 94.7% versus 87.0% for Dreamer. Results and regeneration commands are recorded in the report draft and README. [Sparse analysis](results/ablation_sparse_sb3_cuda_500k/sparse_research_summary.md)
 - **Next actions.** Use T34/T42 in report §4.4 and §5 and the T34 replay diagnostics in §6.1. T35b needs a matched baseline/setup. Resolve R13 seed-2 provenance and complete T31. Kevin implements the T16 trajectory reader, then model owners run prediction-error analysis locally. Use setup B results in §4.5, §4.6 and §6.2.
+- **DoorKey DreamerV3 (T43).** Haozhe completed three `size12m` seeds on Colab L4, each with all 11 shared evaluations. At 100k action steps, goal success was 100% on training layouts and 93.1% on held-out layouts. [Results](results/doorkey_overnight/dreamerv3_size12m/)
 - **Scope (P14):** no fixed review date. We keep exploring and decide together which results get report space once the 500k and mechanism runs are in. Trimming only decides report space: every result stays in the repo, and trimmed ones get 1–2 sentences in the report. Current proposal for the main figure: PPO, PPO-LSTM, DQN 3-step, DreamerV3 `size12m`.
 - **Blockers:** T16's trajectory reader is not implemented in the repo yet. T15 collection and T17 demo tools are complete locally; artifact sharing is pending. Historical P12 remains as recorded in the README. The cause of the R30 seed-1 dip remains open.
 - **Course deadlines:**
@@ -467,6 +468,7 @@ ECE1508_RL_Project/
 | T40 | P5: PPO given the same training time as `size12m` | `figures/t40_walltime.png`, paired table | T37, R29 | 9 h 5 min incl. PPO eval | yes | done (R29 vs R31, three paired seeds) | Cosmo (B) |
 | T41 | P1 (optional): `size25m`, 250k, 1 seed, only if the scope decision keeps it | E4 third point | T31 | ~5 h GPU (guess) | yes | todo | Haozhe (C) |
 | T42 | P8: add DQN 3-step, PPO-LSTM and PPO CNN under Sparse reward, 500k × 3 seeds per method | E5 learning curves, reward comparison and final place-table success | T33, T34 | Background CUDA training, shared CPU eval | yes | done (2026-12-14: R32–R34 trained and evaluated; 2026-12-15: archived tables and five figures reproduced) | Haozhe (C) |
+| T43 | DoorKey second-environment study: DreamerV3 `size12m`, 100k action steps × 3 seeds | Shared goal-success evaluations at 0–100k | DoorKey protocol at `c89777c` | ~81 min training + 2 min shared eval per seed (Colab L4) | yes | done (2026-12-16: all three seeds trained, evaluated, and imported) | Haozhe (Colab L4) |
 
 **Suggested split:**
 - **Critical path:** T00–T08 and T10–T11 on the M2 Max.
@@ -502,6 +504,10 @@ Newest entry first. Template:
 - Issues / blockers: ...
 - Next: ...
 ```
+
+### 2026-12-16 — Haozhe — DoorKey DreamerV3 on Colab L4
+- **Completed.** Trained `size12m` with seeds 0–2 under the fixed DoorKey protocol. Imported all 33 checkpoint evaluations and checked the per-episode success counts against the shared summaries. [Colab notebook](notebooks/train_doorkey_colab.ipynb) · [Results](results/doorkey_overnight/dreamerv3_size12m/)
+- **Measurements.** Training took 4,871–4,883 s per seed (about 20.5 action steps/s or 8.1 min per 10k). Shared evaluation took 104–141 s per seed. Held-out goal success rose from 0/72 at step 0 to 67/72 at 100k, with 72/72 on training layouts at 100k.
 
 ### 2026-12-15 — Haozhe — local T42 results audit
 - **Completed.** Recounted the shared evaluation outcomes for R32–R34 and the R25 comparison, verified fixed map order and Sparse termination, and reproduced the comparison CSV and five plots from saved evaluations. Aligned the README, experiment map and report sections with the 500k PPO CNN run (R34). [Results and regeneration](results/ablation_sparse_sb3_cuda_500k/sparse_research_summary.md)
