@@ -1,0 +1,21 @@
+run,ckpt,n_events,mean_abs_error,predicted_r_hat (=1-error),recall (r_hat > 0.5),place_table_events_in_own_replay
+DreamerV3-12M original (R24),10000,48,0.992,0.008,0.0,4
+DreamerV3-12M original (R24),20000,48,0.933,0.067,0.062,7
+DreamerV3-12M original (R24),30000,48,0.91,0.09,0.062,7
+DreamerV3-12M original (R24),40000,48,0.95,0.05,0.042,8
+DreamerV3-12M original (R24),50000,48,0.939,0.061,0.062,10
+DreamerV3-12M original (R24),60000,48,0.927,0.073,0.062,13
+DreamerV3-12M original (R24),70000,48,0.931,0.069,0.062,26
+DreamerV3-12M original (R24),80000,48,0.89,0.11,0.062,46
+DreamerV3-12M original (R24),90000,48,0.837,0.163,0.083,62
+DreamerV3-12M original (R24),100000,48,0.602,0.398,0.396,85
+DreamerV3-12M original (R24),150000,48,0.394,0.606,0.667,212
+DreamerV3-12M original (R24),200000,48,0.305,0.695,0.729,347
+DreamerV3-12M original (R24),300000,48,0.358,0.642,0.688,709
+DreamerV3-12M original (R24),500000,48,0.505,0.495,0.521,1608
+DreamerV3-12M + RG-SI (seed 0),20000,48,0.954,0.046,0.021,16
+DreamerV3-12M + RG-SI (seed 0),40000,48,0.809,0.191,0.104,34
+DreamerV3-12M + RG-SI (seed 0),60000,48,0.752,0.248,0.188,76
+DreamerV3-12M + RG-SI (seed 0),80000,48,0.565,0.435,0.417,129
+DreamerV3-12M + RG-SI (seed 0),100000,48,0.464,0.536,0.542,170
+DreamerV3-12M + RG-SI (seed 0),150000,48,0.334,0.666,0.667,335

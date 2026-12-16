@@ -1,0 +1,45 @@
+--- a/dreamerv3/agent.py
++++ b/dreamerv3/agent.py
+@@ -233,6 +233,42 @@
+           **self.config.repl_loss)
+       losses.update(los)
+       metrics.update(prefix(mets, 'reploss'))
++
++    # rlproj patch (see ../../PATCHES.md): real-experience actor branch.
++    # Self-imitation on replay: raise log pi(a|s) of replayed actions whose real
++    # lambda-return beat the critic, -log pi(a|s) * max(R - V, 0) / retscale.
++    # sil_gate=reward_error scales it by the reward head's mean error on real
++    # reward events in the batch (trust real experience while the reward model
++    # is unreliable). Off by default (loss_scales.sil = 0).
++    if self.config.loss_scales.sil > 0:
++      assert self.config.repval_loss, 'sil needs the replay value branch'
++      rinp = self.feat2tensor(jax.tree.map(lambda x: x[:, -K:], sg(repfeat)))
++      ract = {k: prevact[k][:, -K:][:, 1:] for k in self.act_space}
++      rpol = self.pol(rinp[:, :-1], 2)
++      logpi = sum([rpol[k].logp(sg(ract[k])) for k in self.act_space])
++      voffset, vscale = self.valnorm.stats()
++      rval = f32(self.val(rinp[:, :-1], 2).pred()) * vscale + voffset
++      roffset, rscale = self.retnorm.stats()
++      silret = f32(reploss_out['ret'])
++      siladv = sg(jnp.maximum(silret - rval, 0.0) / rscale)
++      silmask = f32(~obs['is_last'][:, -K:])[:, :-1]
++      if self.config.sil_gate == 'reward_error':
++        rhat = f32(self.rew(rinp, 2).pred())
++        rrew = f32(obs['reward'][:, -K:])
++        ev = f32(jnp.abs(rrew) > self.config.sil_event)
++        err = jnp.clip(jnp.abs(rhat - rrew), 0.0, 1.0)
++        nev = ev.sum()
++        gate = sg(jnp.where(nev > 0, (err * ev).sum() / jnp.maximum(nev, 1.0), 1.0))
++      elif self.config.sil_gate == 'none':
++        gate = jnp.ones((), f32)
++      else:
++        raise NotImplementedError(self.config.sil_gate)
++      losses['sil'] = -gate * silmask * logpi * siladv
++      metrics['sil/gate'] = gate
++      metrics['sil/pos_frac'] = (f32(siladv > 0) * silmask).sum() / jnp.maximum(silmask.sum(), 1.0)
++      metrics['sil/adv_mean'] = (siladv * silmask).sum() / jnp.maximum(silmask.sum(), 1.0)
++    else:
++      losses['sil'] = jnp.zeros((B, K - 1), f32)
+ 
+     assert set(losses.keys()) == set(self.scales.keys()), (
+         sorted(losses.keys()), sorted(self.scales.keys()))
