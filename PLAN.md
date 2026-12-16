@@ -5,7 +5,7 @@
 > Statuses: `todo` · `in progress` · `done` · `blocked`.
 
 ## Current status
-- **Date:** 2026-12-13
+- **Date:** 2026-12-15
 - **Stage:** Stage 4. Preliminary results exist for RQ1–RQ3. DreamerV3 `size12m` (ratio 128, standard reward) matches PPO at 500k: **93.3% / 77.0%** vs **88.0% / 75.0%** place-table success (train / held-out, intervals overlap). `size1m` stays near random at 500k (1.7% / 3.0%).
 - **Where the plan lives:** README [Problem log](README.md#problem-log) (P1–P20, each with observed → hypothesis → tried → status → alternative → new problems), [Experiment map](README.md#experiment-map) (E1–E8), [Model scope](README.md#model-scope-start-broad-then-trim) and [Plan and work split](README.md#plan-and-work-split). Every task below names its problem ID.
 - **How we work:** each person owns a set of problems end to end on their own machine (design, code, test, run, analysis, problem-log update). Everyone is welcome to add their own ideas as new problem entries. Jobs over one night on the M2 Max go to a GPU; `size12m` work goes to the fastest GPU (setup C). Each comparison stays on one setup.
@@ -13,7 +13,8 @@
 - **Running (setup A):** nothing. T33 (R17–R19) and T39 PPO (R20–R23) are done; the recovery helper found no crashed runs.
 - **Latest completed runs (setups C/D):** T32 seed 0 (R24) and all three T34 seeds (R25, Colab L4/setup D) completed training and shared evaluation. Imported result checksums, original summaries and all 15,300 Sparse evaluation games passed consistency checks. Final Sparse success is 100% train / 87% held-out. Models, archives and raw logs stay under ignored runs/.
 - **Setup B:** T35a, T36, T37, T39b and T40 complete. No jobs running. The DreamerV3 gap fell from +64.0 to +3.7 points across 1–500 training worlds. In the equal-time comparison, unseen success was 94.7% for PPO and 75.3% for DreamerV3. [Results](results/analysis/setup_b/) · [Seed analysis](results/analysis/seed_auc/README.md).
-- **Next actions:** use R25's reward-setting analysis in RQ1/E5 and its held-out result as supporting RQ2 evidence. T35b's learning prerequisite is satisfied; agree the matched baseline/setup before mechanism training, and do not infer reward-prediction accuracy from policy success. Resolve the separate R13 seed-2 provenance question; do not replace the three-seed main result with R24's single seed. Kevin implements the T16 trajectory reader, then model owners run prediction-error analysis locally. T31 tooling and report §4.1, §4.2 and §5 remain. Use the setup B results in §4.5, §4.6 and §6.2.
+- **Latest completed runs (setup C).** T42 completed DQN 3-step, PPO-LSTM and PPO CNN under Sparse reward, 500k × 3 seeds per method (R32–R34). All 45,900 new evaluation games passed the map and success-count checks. Dreamer sustains 50% held-out success from 40k versus 80k for PPO CNN. Over 490k–500k, PPO CNN reaches 94.7% versus 87.0% for Dreamer. Results and regeneration commands are recorded in the report draft and README. [Sparse analysis](results/ablation_sparse_sb3_cuda_500k/sparse_research_summary.md)
+- **Next actions.** Use T34/T42 in report §4.4 and §5 and the T34 replay diagnostics in §6.1. T35b needs a matched baseline/setup. Resolve R13 seed-2 provenance and complete T31. Kevin implements the T16 trajectory reader, then model owners run prediction-error analysis locally. Use setup B results in §4.5, §4.6 and §6.2.
 - **Scope (P14):** no fixed review date. We keep exploring and decide together which results get report space once the 500k and mechanism runs are in. Trimming only decides report space: every result stays in the repo, and trimmed ones get 1–2 sentences in the report. Current proposal for the main figure: PPO, PPO-LSTM, DQN 3-step, DreamerV3 `size12m`.
 - **Blockers:** T16's trajectory reader is not implemented in the repo yet. T15 collection and T17 demo tools are complete locally; artifact sharing is pending. Historical P12 remains as recorded in the README. The cause of the R30 seed-1 dip remains open.
 - **Course deadlines:**
@@ -465,6 +466,7 @@ ECE1508_RL_Project/
 | T39 | P3: number of training worlds (1/10/50/500). Kevin: `train_pool` key and PPO × 3 seeds on A. T39b: DreamerV3 × 3 seeds on B | E6 figures | – | ~3 h (A), ~47 h 34 min incl. eval (B) | yes | PPO done (2026-12-01: R20–R23, `results/worlds_500k/`, `plots/plot_worlds.py`). T39b done (2026-12-13: R27–R30, README P3) | Kevin (PPO), Cosmo (T39b) |
 | T40 | P5: PPO given the same training time as `size12m` | `figures/t40_walltime.png`, paired table | T37, R29 | 9 h 5 min incl. PPO eval | yes | done (R29 vs R31, three paired seeds) | Cosmo (B) |
 | T41 | P1 (optional): `size25m`, 250k, 1 seed, only if the scope decision keeps it | E4 third point | T31 | ~5 h GPU (guess) | yes | todo | Haozhe (C) |
+| T42 | P8: add DQN 3-step, PPO-LSTM and PPO CNN under Sparse reward, 500k × 3 seeds per method | E5 learning curves, reward comparison and final place-table success | T33, T34 | Background CUDA training, shared CPU eval | yes | done (2026-12-14: R32–R34 trained and evaluated; 2026-12-15: archived tables and five figures reproduced) | Haozhe (C) |
 
 **Suggested split:**
 - **Critical path:** T00–T08 and T10–T11 on the M2 Max.
@@ -500,6 +502,21 @@ Newest entry first. Template:
 - Issues / blockers: ...
 - Next: ...
 ```
+
+### 2026-12-15 — Haozhe — local T42 results audit
+- **Completed.** Recounted the shared evaluation outcomes for R32–R34 and the R25 comparison, verified fixed map order and Sparse termination, and reproduced the comparison CSV and five plots from saved evaluations. Aligned the README, experiment map and report sections with the 500k PPO CNN run (R34). [Results and regeneration](results/ablation_sparse_sb3_cuda_500k/sparse_research_summary.md)
+- **Measurements.** The archived training metadata gives 520–657 env steps/s for DQN 3-step (15.2–19.2 s/10k), 1,013–1,249 for PPO-LSTM (8.0–9.9 s/10k), and 1,804–1,869 for PPO CNN (5.4–5.5 s/10k). These rates divide the actual recorded environment steps by training wall time. Concurrent runs and machine differences limit timing comparisons. All three baselines learn under Sparse, with 89.7–94.7% final held-out success.
+- **Open issues.** Early T34 prediction windows sampled few worktable rewards. The replay diagnostics leave T16's independent held-out analysis and T35b's larger-model learning-signal comparison open. The compact result tables and figures are ready for a focused review branch.
+
+### 2026-12-14 — Haozhe — setup C, RTX 5070 Ti (16 GB)
+- **Started (T42):** DQN 3-step and PPO-LSTM with the T34 Sparse task rule (+1 for the first worktable placement, then end the episode). Both carry over their 500k baseline model settings and use the shared evaluation protocol at 10k-step intervals (50 training-map and 50 held-out-map episodes per checkpoint). Configs: `configs/ablation_sparse_dqn_nstep3_cuda_500k.yaml` and `configs/ablation_sparse_ppo_lstm_cuda_500k.yaml`.
+- **Run status:** DQN 3-step seed 0 started first. PPO-LSTM training began alongside it, with separate PyTorch memory limits of 50% for the main queue and 30% for the parallel PPO-LSTM jobs. The main queue owns checkpoint evaluation on CPU. T37 timings provided the initial serial estimate.
+- **PPO CNN:** Started three fresh 500k seeds using `configs/ablation_sparse_ppo_cnn_cuda_500k.yaml`. The reward, model hyperparameters and evaluation settings match R6. The local PPO CNN queue limits PyTorch CUDA allocation to 15% and checks GPU headroom before each seed.
+- **Map check:** The new configs use the same 50 training maps (0–49) and 100 held-out maps (10000–10099) as the PPO CNN Sparse run (R6) and DreamerV3 Sparse run (R25). The two prior runs used identical maps in the same order for shared evaluation at 100k. PPO-LSTM retains the 8 parallel training environments used by PPO CNN.
+- **Completed:** R32–R34 trained nine seeds and verified 45,900 shared evaluation games. Training throughput in these runs was 531–675 steps/s for DQN 3-step, 1,086–1,321 for PPO-LSTM and 2,023–2,044 for PPO CNN. The runs overlapped. Checkpoints and logs are under local `runs/ablation_sparse_sb3_cuda_500k/`.
+- **Measurements:** Held-out success over 490k and 500k is 89.7% for DQN 3-step, 94.0% for PPO-LSTM, 94.7% for PPO CNN and 87.0% for DreamerV3 R25. The corresponding sustained 50% checkpoints are 90k, 130k, 80k and 40k. [Sparse analysis and figures](results/ablation_sparse_sb3_cuda_500k/sparse_research_summary.md)
+- **Research and presentation update:** Recounted the four-method evaluation, including the first of three consecutive checkpoints at or above 50%, full-curve held-out AUC and the final two-checkpoint results. The main RQ1 finding is earlier learning for Dreamer under Sparse and higher late success for both PPO variants. Added compact held-out figures for the report and presentation. The original 250k PPO run remains the source of the single-map training example. The contribution of individual Dreamer learning signals remains open.
+- **Sparse presentation view:** The first 250k steps of the matched 500k runs show DreamerV3 and PPO CNN reaching sustained 80% held-out success at 120k and 180k, respectively. At the single 250k checkpoint their scores are 88.0% and 90.0%. The talk uses this view to show both the early difference and the later convergence. Full curves remain available for the report and Q&A.
 
 ### 2026-12-13 — Cosmo — setup B, RTX 3070 (8 GB), WSL2
 - **Completed:** T35a, T36, T37, T39b and T40. Shared evaluation covers 69,600 episodes across 18 new training seeds (R26–R31). The five T37 runs measure training only. GPU durations below describe these runs. The idle M2 Max reference in §5 is unchanged.

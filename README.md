@@ -4,18 +4,13 @@ ECE1508 reinforcement learning course project. We compare four reinforcement-lea
 methods on **Crafter**, a 2D Minecraft-like game with sparse rewards and a partial view of
 the world, under the same budget of game steps and the same evaluation code.
 
-**Status (2026-12-13):** preliminary results exist for all three research questions. At 500k
-steps DreamerV3 `size12m` matches PPO (93% vs 88% on training worlds, 77% vs 75% on unseen
-worlds; the intervals overlap). Every method now has a 500k run: PPO-LSTM and DQN 3-step reach
-67% on training worlds, plain DQN 25%. Training PPO on more worlds narrows the train–unseen gap
-from +50 points (1 world) to +6 (50 or 500 worlds). On setup B, the DreamerV3 gap falls
-from +64 to +4 points ([P3](#p3)). Given the same training time, PPO reaches 94.7% unseen
-success and DreamerV3 reaches 75.3% ([P5](#p5)). Open next are world-model error on unseen
-games (T15 data complete, T16 analysis pending), the larger-model mechanism test (T35b)
-and historical provenance/setup checks (P7). The size12m Sparse experiment
-is complete (T34/R25): 100% train / 87% unseen success, with earlier target learning under the
-combined reward/termination setting ([P8](#p8)). Shared gameplay and Dreamer prediction-video tools are implemented
-and verified (T17; see [Demo videos](#demo-videos)).
+**Status (2026-12-15).** T34 and T42 complete the four-method Sparse comparison at 500k.
+DreamerV3 `size12m` first sustains 50% held-out worktable success at 40k steps and PPO CNN
+at 80k. Over the final two checkpoints, their scores are 87.0% and 94.7%, respectively.
+In the Standard comparison, their final held-out scores are 77.0% and 75.0%, with overlapping
+intervals. T16 (prediction on independently collected held-out games), T35b (the larger-model
+replay-value ablation) and P7 (historical provenance) remain open. The map-count comparison,
+same-training-time comparison and demo tools are available. [Sparse results](results/ablation_sparse_sb3_cuda_500k/sparse_research_summary.md) · [Map-count results](#p3) · [Training-time results](#p5) · [Demo videos](#demo-videos)
 Full plan, decisions and run log: [PLAN.md](PLAN.md).
 
 **Contents:**
@@ -120,6 +115,9 @@ Setup B times describe the recorded runs.
 | R29 | DreamerV3 `size12m`, 50 training worlds | standard | 500k | 3 | B | 2.89–3.05 h | `t39b_size12m_pool50_500k` | `results/t39b_setup_b_500k/dreamerv3_size12m_pool50` |
 | R30 | DreamerV3 `size12m`, 500 training worlds | standard | 500k | 3 | B | 2.98–3.13 h | `t39b_size12m_pool500_500k` | `results/t39b_setup_b_500k/dreamerv3_size12m_pool500` |
 | R31 | PPO, time matched to R29 by seed (T40) | standard | 11.03–11.35M | 3 | B | 2.90–3.05 h | `t40_ppo_walltime` | `results/t40_setup_b_walltime/ppo_cnn` |
+| R32 | DQN 3-step | sparse | 500k | 3 | C | 12.7–16.0 min (overlapping jobs) | `ablation_sparse_dqn_nstep3_cuda_500k` | `results/ablation_sparse_sb3_cuda_500k/dqn_nstep3` |
+| R33 | PPO-LSTM | sparse | 500k | 3 | C | 6.7–8.2 min (overlapping jobs) | `ablation_sparse_ppo_lstm_cuda_500k` | `results/ablation_sparse_sb3_cuda_500k/ppo_lstm` |
+| R34 | PPO CNN, fresh 500k runs | sparse | 500k | 3 | C | 4.5–4.6 min (overlapping jobs) | `ablation_sparse_ppo_cnn_cuda_500k` | `results/ablation_sparse_sb3_cuda_500k/ppo_cnn` |
 
 Configs are in `configs/<name>.yaml`. R11–R12 and R26–R30 use bf16 and JAX 0.4.33, while R13–R15 use fp32
 and JAX 0.6.2. R14 continues training from R13's checkpoint and replay memory instead of
@@ -136,7 +134,7 @@ isolated causal effect or compute-efficiency ranking.
 | **E2** Step budget | RQ1 | 100k / 250k / 500k / 1M | method, reward | PPO: R1, R16, R5. DreamerV3 `size1m`: R9, R11, R15 | done |
 | **E3** DreamerV3 train ratio | RQ1, RQ3 | 32 / 64 / 128 | `size1m`, 100k, standard | R7, R8, R9 | closed: ratio 128 is the setting we keep |
 | **E4** DreamerV3 model size | RQ1, RQ3 | `size1m` / `size12m` (/ `size25m`) | ratio 128, standard | R11 + R15 vs R13 + R14 | done; `size25m` optional ([P1](#p1)) |
-| **E5** Reward ablation | RQ1 | standard / sparse (reward + success termination) | method, budget, training flags, shared eval | PPO: R1 vs R6. `size1m`: R9 vs R10, R11 vs R12. `size12m`: R14 vs R25, R24 seed-0 curve check | size12m complete; R14/R24 setup C vs R25 setup D ([P8](#p8)) |
+| **E5** Reward ablation | RQ1 | standard / sparse (reward + success termination) | method, budget, training flags, shared eval | 500k: R14 vs R25 (DreamerV3), R16 vs R34 (PPO CNN), R17 vs R33 (PPO-LSTM), R18 vs R32 (DQN 3-step). Earlier runs: R1 vs R6, R9 vs R10, R11 vs R12. | [500k analysis](results/ablation_sparse_sb3_cuda_500k/sparse_research_summary.md) · [P8](#p8) |
 | **E6** Number of training worlds | RQ2 | 1 / 10 / 50 / 500 worlds | standard reward, 500k, same setup within method | PPO: R20–R23 (A). DreamerV3: R27–R30 (B) | done ([P3](#p3)) |
 | **E7** World-model error vs. horizon | RQ3 | imagination horizon k = 0–16 | per run | `wm_eval` on the replay memory of R7–R15; T15 held-out records ready | unseen-world data complete; numerical analysis pending T16 ([P9](#p9)) |
 | **E8** How the reward reaches the policy | RQ3 | direct `repval` loss weight 0.3 / 0 | sparse reward, `size1m`, 250k, setup B | R12 vs R26 | T35a done, T35b pending ([P2](#p2)) |
@@ -178,7 +176,10 @@ tell whether the setup or the seed caused it, so each comparison stays on one se
 | PPO (R1 vs R6) | 250k | A | 62.0% / 52.0% | **96.0%** / **82.3%** |
 | DreamerV3 `size1m`, ratio 128 (R9 vs R10) | 100k | A | 0% / 0% (1 seed) | 17.7% / 17.0% |
 | DreamerV3 `size1m`, ratio 128 (R11 vs R12) | 250k | B | 13.0% / 10.3% | 42.7% / 38.3% |
-| DreamerV3 `size12m` | 500k | C (Standard) / D (Sparse) | 93.3% / 77.0% (R14) | **100.0% / 87.0%** (R25; [analysis](results/ablation_sparse_size12m_cuda_500k/reward_comparison.md)) |
+| DreamerV3 `size12m` (R14 vs R25) | 500k | C / D | 93.3% / 77.0% | **100.0% / 87.0%** |
+| PPO CNN (R16 vs R34) | 500k | C / C | 88.0% / 75.0% | **99.7% / 94.7%** |
+| PPO-LSTM (R17 vs R33) | 500k | A / C | 67.3% / 57.7% | **100.0% / 94.0%** |
+| DQN 3-step (R18 vs R32) | 500k | A / C | 67.0% / 52.7% | **99.0% / 89.7%** |
 
 Earlier tables for R11–R12 used only the exact 250k checkpoint (13.3% / 8.7% and 50.0% / 46.7%).
 Here they use the same pooling as every other row. The sparse task also ends the episode at the
@@ -189,6 +190,10 @@ steps. Fresh Standard seed 0 (R24) reaches those thresholds at 150k / 200k; this
 check has one Standard seed. Final held-out Sparse success is 92% / 83% / 86% by seed. These
 are existing-run observations, not a matched-hardware causal test. Do not compare Standard
 and Sparse returns or R14's partial-range AUC with R25's full-run AUC.
+
+The 500k comparison uses R34 for Sparse PPO CNN. Through the first 250k of those runs,
+Dreamer and PPO CNN sustain 80% held-out success from 120k and 180k, respectively. The
+threshold requires three consecutive evaluations. [Full 500k analysis](results/ablation_sparse_sb3_cuda_500k/sparse_research_summary.md) · [Dreamer reward-setting analysis](results/ablation_sparse_size12m_cuda_500k/reward_comparison.md)
 
 ### Number of training worlds (E6, PPO, 500k, setup A)
 "Training worlds" are each run's own worlds (0 to N−1), so that column measures different worlds
@@ -234,7 +239,7 @@ It takes 22.4 times as many environment steps in that time. [Paired runs](result
 
 ### Findings so far
 - **RQ1:**
-  - PPO learns fastest early on. Its 0–500k unseen AUC on setup C is 50.39% vs 46.88% for
+  - Under Standard reward, PPO learns fastest early on. Its 0–500k unseen AUC on setup C is 50.39% vs 46.88% for
     DreamerV3 `size12m` ([P10](#p10)). On setup B, PPO leads 94.7% to 75.3% when both
     methods get about three hours per seed ([P5](#p5)).
   - At equal step budgets on setup C, `size12m` catches up by ~250k and leads at 500k (not
@@ -248,7 +253,11 @@ It takes 22.4 times as many environment steps in that time. [Paired runs](result
     comparison with R24 also favors Sparse per game step; hardware differs. This supports
     target-focused learning under the combined reward/termination setting, not a claim about
     compute time or world-model prediction quality ([P8](#p8)).
-  - Memory (PPO-LSTM) does not help, at 250k or at 500k (67% / 58% vs PPO's 81% / 74% on the
+  - In the four-method Sparse comparison, DreamerV3 size12m reaches a sustained 50% unseen
+    success rate at 40k, ahead of PPO CNN at 80k, DQN 3-step at 90k and PPO-LSTM at 130k.
+    Over 490k–500k, PPO CNN and PPO-LSTM reach 94.7% and 94.0% unseen success, compared with
+    89.7% for DQN 3-step and 87.0% for DreamerV3. [Sparse learning curves and interpretation](results/ablation_sparse_sb3_cuda_500k/sparse_research_summary.md)
+  - Under Standard reward, PPO-LSTM trails PPO CNN at both 250k and 500k (67% / 58% vs PPO's 81% / 74% on the
     same setup, R22). It also goes less far down the tech tree (wood pickaxe 18% vs 39%). Plain
     DQN is unreliable across seeds (one of three seeds still at 0% at 500k), and 3-step returns
     fix that (67% / 53%), though DQN 3-step peaks near 77% around 370–440k and then drops.
@@ -274,6 +283,9 @@ It takes 22.4 times as many environment steps in that time. [Paired runs](result
     ([figure](figures/haozhe_stage2_crafter_standard_reward_500k/08_world_model_comparison.png)).
   - With the sparse reward, the small model's policy learns the table even though its reward
     predictor misses the table reward ([P2](#p2)).
+  - In late T34 evaluation replay, `size12m` detected 55/59 worktable rewards with real
+    observations and 43/59 when predicting 1–16 steps ahead. Early reports sampled too few
+    worktable rewards to assess prediction when the policy first improved. [Sparse diagnostics](results/ablation_sparse_sb3_cuda_500k/sparse_research_summary.md#what-sparse-contributes-to-rq3)
   - With zero direct replay-value loss weight, `size1m` reaches 44.7% unseen success at 250k
     vs 46.7% with the default weight ([P2](#p2)). The reward-prediction metrics above come
     from replay memory ([P9](#p9)).
@@ -304,6 +316,12 @@ DreamerV3 `size12m`, T34 reward setting: full fresh seed-0 learning curves above
 final results below. [Interpretation and source audit](results/ablation_sparse_size12m_cuda_500k/reward_comparison.md).
 
 ![Standard vs sparse reward setting, DreamerV3 size12m at 500k](figures/ablation_sparse_size12m_cuda_500k/reward_comparison.png)
+
+**Sparse reward at 500k, all four methods.** Dreamer learns worktable placement earliest
+on held-out maps. PPO CNN and PPO-LSTM finish near 94% versus 87% for Dreamer.
+[Thresholds, full-curve AUC, final scores and seed-level counts](results/ablation_sparse_sb3_cuda_500k/sparse_research_summary.md).
+
+![Four methods under Sparse on training and held-out maps](figures/sparse_500k_learning_curves.png)
 
 **5. World model, `size1m` vs `size12m`.** Reward-prediction error vs. how far ahead the model
 imagines. `size12m` catches more achievement rewards at every horizon.
@@ -344,7 +362,7 @@ choice we made, not something to measure) · **closed** (answered; new runs are 
 | [P5](#p5) | Learning per game step vs. per hour of compute | RQ1 | closed on setup B | T37, T40 done (Cosmo) |
 | [P6](#p6) | Not every method has a 500k run | validity | **solved** | T33 done (Kevin) |
 | [P7](#p7) | Main `size12m` result is a resumed run; GPU setups differ | validity | open | T32 (Haozhe) |
-| [P8](#p8) | Reward ablation not at the main model size | validity | experiment complete (R25); cross-setup interpretation qualified | T34 done; P7 setup caveat remains |
+| [P8](#p8) | Reward ablation not at the main model size | validity | four-method 500k comparison complete | T34 and T42 done |
 | [P9](#p9) | RQ3 measured on replay memory, not on unseen-world games | validity | open | T15 (Haozhe), T16 (Kevin) |
 | [P10](#p10) | Seed variance is hidden by the "final" number | validity | per-seed curves and AUC complete | T36 done (Cosmo) |
 | [P11](#p11) | Times from different machines are not comparable | validity | same-device comparison complete | T37 done (Cosmo) |
@@ -563,7 +581,7 @@ choice we made, not something to measure) · **closed** (answered; new runs are 
   report those instead.
 
 <a id="p8"></a>
-#### P8. Reward ablation at the main model size · experiment complete
+#### P8. Reward-setting comparison at 500k · experiment complete
 - **Question:** does a target-focused setting still help `size12m`, which already learns the
   table with Standard reward? Earlier Sparse experiments used only `size1m` (R10, R12).
 - **Completed (T34/R25, 2026-12-10):** three fresh 500k seeds on Colab L4 (setup D), with
@@ -574,6 +592,10 @@ choice we made, not something to measure) · **closed** (answered; new runs are 
   The remaining train–held-out gap is 13 points. Every Sparse seed first reaches 50% success
   on each split at 40k–50k steps; fresh Standard seed 0 (R24) takes 150k / 200k. Full 0–500k
   seed-0 success AUC is 88.80% / 80.90% Sparse versus 62.86% / 53.36% Standard.
+- **Completed (T42/R32–R34, 2026-12-14).** Three fresh 500k Sparse seeds per model-free
+  method on setup C. The shared harness scored 45,900 games across nine runs. The four-method
+  comparison records full-curve AUC, sustained thresholds, seed-level results and the final
+  train–held-out gap. [T42 results and regeneration](results/ablation_sparse_sb3_cuda_500k/sparse_research_summary.md)
 - **Interpretation:** this target-focused setting produces successful behavior earlier and
   improves final point estimates in the available runs. It changes both reward and success
   termination. Standard used setup C, Sparse setup D; matching flags/JAX/fp32 do not make
@@ -828,6 +850,7 @@ Machine hours are estimates scaled from measured times.
 | T31 | P12 | Commit the resume launcher and the figure and summary scripts, with a resume test | – | first |
 | T32 | P7 | `size12m` from scratch to 500k, seed 0; compare with R14 seed 0; confirm R13 seed 2 | 4.41 h training + 20.85 min eval | R24 training/eval/comparison done; seed-2 provenance pending |
 | T34 | P8 | `size12m` sparse reward, 500k × 3 seeds | 6.37–6.38 h train + 19.9–23.4 min eval per L4 seed | done: R25 imported, validated and compared; 100%/87% final success |
+| T42 | P8 | DQN 3-step, PPO-LSTM and PPO CNN under Sparse, 500k × 3 seeds each | setup C concurrent run records | done (R32–R34), shared results and figures verified |
 | T35b | P2 | `size12m` sparse with `repval` off; match the T34 baseline/setup | measure on chosen setup | T34 prerequisite met; not started |
 | T15 | P9 | Collect unseen-world games with the final `size12m` policy | ~1 h | done: 100 worlds per seed, 3 seeds, 300 episodes |
 | T17 | – | Gameplay MP4s and DreamerV3's imagined vs. real frames | – | done: tools verified on Dreamer and PPO |
@@ -931,6 +954,8 @@ C=configs/dreamer_size1m_r32_100k.yaml
 # Rebuild T35a, T36, T37, T39b and T40 from the shared results (no GPU or weights needed)
 .venv-sb3/bin/python plots/seed_curves_auc.py
 .venv-sb3/bin/python plots/summarize_setup_b.py
+# Rebuild the T34/T42 comparison CSV and five figures from saved evaluations
+.venv-sb3/bin/python plots/compare_sparse_500k.py
 # Held-out trajectories, using the CUDA venv for the source model (one seed per invocation)
 .venv-dreamer-cuda/bin/python scripts/collect_heldout.py \
   --config configs/collect_heldout_dreamer_size12m_500k.yaml --seed 0

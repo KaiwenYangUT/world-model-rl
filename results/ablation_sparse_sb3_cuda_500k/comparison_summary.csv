@@ -1,0 +1,33 @@
+method,reward,seed,source,first_eval_step,heldout_100k,heldout_150k,heldout_200k,heldout_250k,heldout_500k,heldout_auc_0_500k,heldout_first_3_checkpoints_at_half,train_final_successes,heldout_final_successes,final_episodes_per_split,train_final,heldout_final,train_minus_heldout_final
+DreamerV3 size12m,Sparse,0,results/ablation_sparse_size12m_cuda_500k/dreamerv3_size12m_r128,0,0.84,0.88,0.92,0.9,0.92,0.809,60000,100,92,100,1.0,0.92,0.08
+DreamerV3 size12m,Sparse,1,results/ablation_sparse_size12m_cuda_500k/dreamerv3_size12m_r128,0,0.78,0.82,0.84,0.84,0.82,0.7774,50000,100,83,100,1.0,0.83,0.17
+DreamerV3 size12m,Sparse,2,results/ablation_sparse_size12m_cuda_500k/dreamerv3_size12m_r128,0,0.8,0.92,0.8,0.9,0.84,0.8038,40000,100,86,100,1.0,0.86,0.14
+DreamerV3 size12m,Sparse,all,results/ablation_sparse_size12m_cuda_500k/dreamerv3_size12m_r128,0,0.806667,0.873333,0.853333,0.88,0.86,0.796733,40000,300,261,300,1.0,0.87,0.13
+DreamerV3 size12m,Standard,0,results/haozhe_stage2/dreamerv3_size12m_r128_crafter_500k,250000,,,,0.58,0.78,,,96,81,100,0.96,0.81,0.15
+DreamerV3 size12m,Standard,1,results/haozhe_stage2/dreamerv3_size12m_r128_crafter_500k,250000,,,,0.48,0.72,,,88,68,100,0.88,0.68,0.2
+DreamerV3 size12m,Standard,2,results/haozhe_stage2/dreamerv3_size12m_r128_crafter_500k,250000,,,,0.46,0.84,,,96,82,100,0.96,0.82,0.14
+DreamerV3 size12m,Standard,all,results/haozhe_stage2/dreamerv3_size12m_r128_crafter_500k,250000,,,,0.506667,0.78,,,280,231,300,0.933333,0.77,0.163333
+PPO CNN,Sparse,0,results/ablation_sparse_sb3_cuda_500k/ppo_cnn,0,0.5,0.6,0.68,0.84,0.9,0.7004,90000,99,89,100,0.99,0.89,0.1
+PPO CNN,Sparse,1,results/ablation_sparse_sb3_cuda_500k/ppo_cnn,0,0.78,0.88,0.88,0.94,0.98,0.819,70000,100,98,100,1.0,0.98,0.02
+PPO CNN,Sparse,2,results/ablation_sparse_sb3_cuda_500k/ppo_cnn,0,0.58,0.86,0.9,0.92,0.96,0.779,90000,100,97,100,1.0,0.97,0.03
+PPO CNN,Sparse,all,results/ablation_sparse_sb3_cuda_500k/ppo_cnn,0,0.62,0.78,0.82,0.9,0.946667,0.766133,80000,299,284,300,0.996667,0.946667,0.05
+PPO CNN,Standard,0,results/haozhe_stage2/ppo_cnn_500k,0,0.42,0.38,0.42,0.58,0.82,0.5498,210000,89,82,100,0.89,0.82,0.07
+PPO CNN,Standard,1,results/haozhe_stage2/ppo_cnn_500k,0,0.32,0.46,0.42,0.5,0.74,0.4784,250000,89,73,100,0.89,0.73,0.16
+PPO CNN,Standard,2,results/haozhe_stage2/ppo_cnn_500k,0,0.32,0.3,0.36,0.56,0.66,0.4836,240000,86,70,100,0.86,0.7,0.16
+PPO CNN,Standard,all,results/haozhe_stage2/ppo_cnn_500k,0,0.353333,0.38,0.4,0.546667,0.74,0.503933,240000,264,225,300,0.88,0.75,0.13
+PPO-LSTM,Sparse,0,results/ablation_sparse_sb3_cuda_500k/ppo_lstm,0,0.48,0.7,0.78,0.86,0.98,0.7276,120000,100,98,100,1.0,0.98,0.02
+PPO-LSTM,Sparse,1,results/ablation_sparse_sb3_cuda_500k/ppo_lstm,0,0.44,0.72,0.86,0.84,0.92,0.719,110000,100,88,100,1.0,0.88,0.12
+PPO-LSTM,Sparse,2,results/ablation_sparse_sb3_cuda_500k/ppo_lstm,0,0.48,0.42,0.62,0.84,0.94,0.6818,180000,100,96,100,1.0,0.96,0.04
+PPO-LSTM,Sparse,all,results/ablation_sparse_sb3_cuda_500k/ppo_lstm,0,0.466667,0.613333,0.753333,0.846667,0.946667,0.709467,130000,300,282,300,1.0,0.94,0.06
+PPO-LSTM,Standard,0,results/main_500k/ppo_lstm,0,0.34,0.32,0.3,0.44,0.5,0.3864,430000,65,52,100,0.65,0.52,0.13
+PPO-LSTM,Standard,1,results/main_500k/ppo_lstm,0,0.28,0.22,0.42,0.42,0.54,0.3892,400000,72,56,100,0.72,0.56,0.16
+PPO-LSTM,Standard,2,results/main_500k/ppo_lstm,0,0.16,0.28,0.3,0.34,0.62,0.3902,400000,65,65,100,0.65,0.65,0.0
+PPO-LSTM,Standard,all,results/main_500k/ppo_lstm,0,0.26,0.273333,0.34,0.4,0.553333,0.3886,360000,202,173,300,0.673333,0.576667,0.096667
+DQN 3-step,Sparse,0,results/ablation_sparse_sb3_cuda_500k/dqn_nstep3,0,0.62,0.84,0.9,0.92,0.88,0.7332,100000,100,87,100,1.0,0.87,0.13
+DQN 3-step,Sparse,1,results/ablation_sparse_sb3_cuda_500k/dqn_nstep3,0,0.66,0.86,0.9,0.94,0.9,0.7424,120000,98,90,100,0.98,0.9,0.08
+DQN 3-step,Sparse,2,results/ablation_sparse_sb3_cuda_500k/dqn_nstep3,0,0.72,0.66,0.92,0.86,0.9,0.7318,90000,99,92,100,0.99,0.92,0.07
+DQN 3-step,Sparse,all,results/ablation_sparse_sb3_cuda_500k/dqn_nstep3,0,0.666667,0.786667,0.906667,0.906667,0.893333,0.7358,90000,297,269,300,0.99,0.896667,0.093333
+DQN 3-step,Standard,0,results/main_500k/dqn_nstep3,0,0.04,0.12,0.38,0.52,0.4,0.3572,300000,66,50,100,0.66,0.5,0.16
+DQN 3-step,Standard,1,results/main_500k/dqn_nstep3,0,0.0,0.02,0.04,0.16,0.56,0.2514,370000,70,53,100,0.7,0.53,0.17
+DQN 3-step,Standard,2,results/main_500k/dqn_nstep3,0,0.04,0.0,0.44,0.64,0.6,0.4004,210000,65,55,100,0.65,0.55,0.1
+DQN 3-step,Standard,all,results/main_500k/dqn_nstep3,0,0.026667,0.046667,0.286667,0.44,0.52,0.336333,300000,201,158,300,0.67,0.526667,0.143333

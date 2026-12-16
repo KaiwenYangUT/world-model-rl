@@ -1,0 +1,92 @@
+{
+  "started": "2026-12-14T11:03:06-05:00",
+  "command": [
+    "/home/haozhe/Desktop/ece1508proj/world-model-rl/venv_baseline/bin/python",
+    "/home/haozhe/Desktop/ece1508proj/world-model-rl/scripts/train_sb3.py",
+    "--config",
+    "configs/ablation_sparse_ppo_cnn_cuda_500k.yaml",
+    "--seed",
+    "0",
+    "--no-eval"
+  ],
+  "config_path": "configs/ablation_sparse_ppo_cnn_cuda_500k.yaml",
+  "config": {
+    "exp": "ablation_sparse_sb3_cuda_500k",
+    "method": "ppo_cnn",
+    "algo": "PPO",
+    "policy": "CnnPolicy",
+    "total_steps": 500000,
+    "n_envs": 8,
+    "vec_env": "subproc",
+    "device": "cuda",
+    "warm_cache": true,
+    "env": {
+      "target": "place_table",
+      "reward_mode": "sparse",
+      "length": 10000
+    },
+    "algo_kwargs": {
+      "n_steps": 128,
+      "n_epochs": 4,
+      "batch_size": 256,
+      "learning_rate": 0.00025,
+      "clip_range": 0.1,
+      "vf_coef": 0.5,
+      "ent_coef": 0.01
+    },
+    "eval": {
+      "every": 10000,
+      "n_episodes": 50,
+      "n_envs": 8,
+      "rng_seed": 1234,
+      "policy": "sample",
+      "device": "cpu",
+      "workers": 8,
+      "splits": [
+        "train",
+        "heldout"
+      ]
+    }
+  },
+  "git": {
+    "commit": "ffb89442042524833e951dc47478fc5d76550710",
+    "dirty": true
+  },
+  "hardware": {
+    "machine": "x86_64",
+    "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+    "cpu_count": 24,
+    "gpu": "NVIDIA GeForce RTX 5070 Ti"
+  },
+  "device": "cuda",
+  "python": "3.11.18",
+  "packages": {
+    "numpy": "1.26.4",
+    "crafter": "1.8.3",
+    "gymnasium": "1.4.0",
+    "torch": "2.11.0+cu128",
+    "stable_baselines3": "2.9.2",
+    "sb3_contrib": "2.9.2"
+  },
+  "load_avg_start": [
+    6.7294921875,
+    3.5126953125,
+    2.3623046875
+  ],
+  "seed": 0,
+  "model_device": "cuda",
+  "finished": "2026-12-14T11:07:44-05:00",
+  "wall_clock_s": 277.59,
+  "load_avg_end": [
+    6.4619140625,
+    6.8740234375,
+    4.29248046875
+  ],
+  "env_steps": 500736,
+  "train_wall_clock_s": 245.03,
+  "warmup_s": 31.04,
+  "wall_clock_per_10k_steps_s": 4.89,
+  "train_sps": 2043.6,
+  "torch_version": "2.11.0+cu128",
+  "n_train_episodes": 16862
+}

@@ -8,9 +8,8 @@ Model scope).
 
 Status per section: `todo` · `draft` · `done`.
 
-Progress audit (2026-12-11): the main training, T15 data, T17 demos and T34 three-seed
-experiment are available. This file remains a report outline; registering result links does
-not mark the corresponding writing complete.
+The December 15 audit verified the four-method 500k Sparse comparison (R25, R32–R34).
+Sections 4.4, 5 and 6.1 incorporate the learning curves, held-out results and replay diagnostics.
 
 ---
 
@@ -35,7 +34,8 @@ not mark the corresponding writing complete.
   3 seeds pooled, Wilson 95% intervals (README, How every result is produced).
 - Methods and hyperparameters: table of configs (`configs/`), "no tuning" statement.
 - Machines A/B/C/D and what each comparison is run on (README, Machine setups; P7, P11).
-  R25 Sparse uses Colab L4 (D); its Standard references use setup C.
+  R25 Sparse uses Colab L4 (D), and the Sparse baselines R32–R34 use setup C. The Standard
+  references use setup C for Dreamer and PPO CNN and setup A for PPO-LSTM and DQN 3-step.
 
 ## 4. RQ1: learning efficiency
 ### 4.1 Main comparison at 250k and 500k · Kevin · todo
@@ -56,21 +56,37 @@ not mark the corresponding writing complete.
   and [existing comparison](../results/standard_size12m_scratch_cuda_500k/comparison_seed0.md)
   (supporting single-seed evidence). It is one supporting seed, not a replacement for the
   three-seed main result; R13 seed-2 provenance remains open.
-### 4.4 Reward ablation · Haozhe (size12m), Kevin (PPO, size1m on A) · todo
-- E5: R1 vs R6, R9 vs R10, R11 vs R12, T34 at `size12m` (P8).
-- R25/T34 training/evaluation is complete: final 300/300 train and 261/300 held-out
-  successes (100% / 87%). Sources: [result table](../results/ablation_sparse_size12m_cuda_500k/reward_comparison.csv),
-  [run inventory/checks](../results/ablation_sparse_size12m_cuda_500k/import_validation.json),
-  [existing analysis](../results/ablation_sparse_size12m_cuda_500k/reward_comparison.md)
-  (joint reward/termination comparison). Discuss the combined reward/success-termination
-  intervention and setup C/D difference; do not compare Standard/Sparse returns or claim an
-  isolated causal reward effect. The report prose still needs writing.
+### 4.4 Sparse reward and learning efficiency · Haozhe · draft
+
+Under Sparse, only the first worktable placement earns +1, and it ends the episode.
+DreamerV3 size12m, PPO CNN, PPO-LSTM and DQN 3-step each have three 500k runs scored
+on the same held-out maps. Dreamer reaches a sustained mean success of 50% at 40k,
+followed by PPO CNN at 80k, DQN 3-step at 90k and PPO-LSTM at 130k. Here “sustained”
+means at least 50% for three consecutive evaluations. Dreamer has the highest normalized
+held-out AUC over 0–500k (79.7%). By the final two checkpoints, PPO CNN and PPO-LSTM
+reach 94.7% and 94.0%, compared with 89.7% for DQN 3-step and 87.0% for Dreamer.
+At the sustained 80% threshold, Dreamer reaches the target at 120k and PPO CNN at 180k.
+The early advantage and the final success rates describe performance at different interaction budgets.
+
+Within each method, final held-out worktable success is higher under Sparse than under
+Standard. The settings jointly change reward and episode termination. Use worktable
+success for the comparison, since return counts different events under the two rules.
+The Standard Dreamer reference has three-seed shared evaluations from 250k and a separate
+full fresh seed-0 check. Use the newer PPO CNN 500k runs for comparisons with R25, and
+label R6 estimates as historical.
+
+[Four-method curves](../figures/sparse_500k_learning_curves.png) ·
+[Reward-setting comparison](../figures/standard_vs_sparse_500k.png) ·
+[Counts and interpretation](../results/ablation_sparse_sb3_cuda_500k/sparse_research_summary.md)
 ### 4.5 Compute cost · Cosmo · todo
 - T37 cost table (one machine), T40 wall-clock-matched PPO (P5, P11).
 ### 4.6 Seed variance · Cosmo · todo
 - T36 per-seed curves and full-run AUC (P10).
 
 ## 5. RQ2: generalization · Kevin · draft
+- In the Sparse comparison with a fixed 50-map training pool, all four methods score 99–100%
+  on training maps and 87.0–94.7% on held-out maps over the final two checkpoints. The gap is
+  13.0 points for DreamerV3 and 5.0 points for PPO CNN. [Sparse per-method counts](../results/ablation_sparse_sb3_cuda_500k/comparison_summary.csv)
 - Gap at 250k vs 500k (README Findings; P3). PPO's +13 at 500k (R16, setup C) is +6 when rerun on
   setup A (R22), so for PPO the growth is not robust; `size12m`'s +16 (R14) stands.
 - E6 number of training worlds: PPO on 1 / 10 / 50 / 500 worlds (T39, R20–R23,
@@ -85,6 +101,10 @@ not mark the corresponding writing complete.
 ## 6. RQ3: world-model reliability
 ### 6.1 Error vs imagination horizon · Kevin (analysis), Haozhe (data) · todo
 - E7 on replay memory (existing), then on unseen-world games (T15 → T16, P9).
+- In late T34 evaluation replay (450k–500k), the model detects 55/59 worktable rewards with
+  real observations and 43/59 in 1–16-step open-loop rollouts using recorded actions.
+  The early reports sampled too few worktable rewards to establish when reliable prediction
+  began. [Sparse replay diagnostics](../results/ablation_sparse_sb3_cuda_500k/sparse_research_summary.md#what-sparse-contributes-to-rq3)
 - T15's 300 games and 55,463 transitions are collected; [collection evidence](../results/heldout_500k/collection_validation.json).
   T17's gameplay/prediction demos are complete; [demo evidence](../results/demos/README.md).
   Neither completion supplies T16's held-out numerical prediction-error results, which are
@@ -95,6 +115,9 @@ not mark the corresponding writing complete.
 
 ## 7. Discussion · all · todo
 - What the matched comparison says about each family on this task.
+- Distinguish Dreamer's early sample efficiency under Sparse from the stronger late PPO
+  endpoints. The new model-free runs establish both results on the same 500k budget.
+  They do not identify which Dreamer learning signal produced its early lead.
 - Limits: small models and budgets vs published work (PLAN.md §10), three seeds, GPU setups
   B/C/D with hardware, JAX-version and precision differences; R24 supplies only one fresh
   Standard seed. Reward-setting comparisons also change success termination.
@@ -102,5 +125,5 @@ not mark the corresponding writing complete.
 ## 8. Conclusion · Kevin · todo
 
 ## Appendix · todo
-- Reproduction commands (README, Reproduce), run inventory (R1–R25), patches
+- Reproduction commands (README, Reproduce), run inventory (R1–R34), patches
   (`third_party/PATCHES.md`), full per-achievement tables.
