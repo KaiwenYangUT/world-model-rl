@@ -39,6 +39,17 @@ Use one DoorKey learning-curve panel in the main text, with the Crafter map-coun
 
 > On MiniGrid DoorKey-6×6, DreamerV3 `size12m` learned a second partially observed, sparse-reward task. Across three training seeds, held-out goal success rose from 0/72 at initialization to 71/72 at 50,000 action steps and ended at 67/72 at 100,000 steps. The agent already picked up the key in 69/72 episodes at initialization, but unlocked the door in only 12/72. At 50,000 steps it unlocked the door in all 72 held-out episodes. The largest improvement came in completing the steps after key pickup.
 
+## Figure bank
+
+[Preview all four figures](doorkey-figures/preview.png) · [Report captions](doorkey-figures/captions.md)
+
+| Figure | Report use |
+|---|---|
+| [A. Milestone completion](doorkey-figures/01-heldout-milestones.pdf) | Main figure showing key pickup, door unlock, and goal success by training step. |
+| [B. Goal success by seed](doorkey-figures/02-goal-success-by-seed.pdf) | Appendix figure showing variation in when each seed learned the task. |
+| [C. Furthest stage reached](doorkey-figures/03-furthest-stage-reached.pdf) | Compact alternative to A showing where episodes stalled. |
+| [D. Goal completion by action](doorkey-figures/04-goal-completion-by-action.pdf) | Shows completion speed within an episode alongside eventual success. |
+
 ## What the push added
 
 Haozhe's [commit `dd3bda3`](https://github.com/KaiwenYangUT/world-model-rl/commit/dd3bda3eb9208991655a4b4affa1a51bb3ba13bb) added all 33 checkpoint evaluations, training and evaluation episode CSVs, and run metadata for the three seeds. It updated the README and plan and added a Colab notebook that pins the training commit, saves checkpoints and evaluation outputs to Drive during the run, and supports recovering saved checkpoints after a disconnect. The newest advertised shared remote tip was `dd3bda3` at this audit, and the changes since the queue launch concern DoorKey. [Colab notebook](https://github.com/KaiwenYangUT/world-model-rl/blob/dd3bda3eb9208991655a4b4affa1a51bb3ba13bb/notebooks/train_doorkey_colab.ipynb)
