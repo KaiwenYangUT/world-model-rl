@@ -1,0 +1,90 @@
+{
+  "started": "2026-12-16T04:56:53-05:00",
+  "command": [
+    "python",
+    "scripts/eval.py",
+    "--config",
+    "runs/doorkey_overnight/queue/cosmo/doorkey_overnight_ppo_cnn.yaml",
+    "--seed",
+    "0"
+  ],
+  "config_path": "runs/doorkey_overnight/queue/cosmo/doorkey_overnight_ppo_cnn.yaml",
+  "config": {
+    "algo": "PPO",
+    "algo_kwargs": {
+      "batch_size": 256,
+      "clip_range": 0.1,
+      "ent_coef": 0.01,
+      "learning_rate": 0.00025,
+      "n_epochs": 4,
+      "n_steps": 128,
+      "vf_coef": 0.5
+    },
+    "checkpoint_progress": true,
+    "device": "cuda",
+    "env": {
+      "name": "doorkey",
+      "reward_mode": "native",
+      "target": "reach_goal"
+    },
+    "eval": {
+      "device": "cpu",
+      "every": 10000,
+      "n_envs": 8,
+      "n_episodes": 24,
+      "policy": "sample",
+      "rng_seed": 1234,
+      "splits": [
+        "train",
+        "heldout"
+      ]
+    },
+    "exp": "doorkey_overnight",
+    "method": "ppo_cnn",
+    "n_envs": 4,
+    "policy": "CnnPolicy",
+    "torch_threads": 2,
+    "total_steps": 100000,
+    "vec_env": "dummy"
+  },
+  "git": {
+    "commit": "c89777c26068fd81cca23e8c2f5e52a9edccde3a",
+    "dirty": false
+  },
+  "hardware": {
+    "machine": "x86_64",
+    "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "cpu_count": 16,
+    "nvidia_gpus": [
+      "NVIDIA GeForce RTX 3070, 621.01, 8192 MiB"
+    ]
+  },
+  "device": "cpu",
+  "python": "3.11.14",
+  "packages": {
+    "numpy": "1.26.4",
+    "crafter": "1.8.3",
+    "gymnasium": "1.4.0",
+    "torch": "2.11.0+cu128",
+    "stable_baselines3": "2.9.2",
+    "sb3_contrib": "2.9.2",
+    "minigrid": "3.2.0",
+    "pygame-ce": "2.5.8"
+  },
+  "load_avg_start": [
+    0.9951171875,
+    0.63037109375,
+    0.2802734375
+  ],
+  "seed": 0,
+  "finished": "2026-12-16T04:59:09-05:00",
+  "wall_clock_s": 135.9,
+  "load_avg_end": [
+    1.0,
+    0.77001953125,
+    0.38330078125
+  ],
+  "n_checkpoints": 11,
+  "eval_wall_clock_s": 133.69,
+  "queue_config_path": "configs/doorkey_overnight.yaml"
+}

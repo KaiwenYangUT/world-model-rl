@@ -1,0 +1,73 @@
+{
+  "started": "2026-12-16T04:52:19-05:00",
+  "command": [
+    "python",
+    "scripts/run_doorkey_queue.py",
+    "--role",
+    "cosmo",
+    "--device",
+    "cuda"
+  ],
+  "config_path": "runs/doorkey_overnight/queue/cosmo/doorkey_overnight_random.yaml",
+  "config": {
+    "exp": "doorkey_overnight",
+    "env": {
+      "name": "doorkey",
+      "target": "reach_goal",
+      "reward_mode": "native"
+    },
+    "total_steps": 100000,
+    "method": "random",
+    "checkpoint_progress": true,
+    "eval": {
+      "every": 10000,
+      "n_episodes": 24,
+      "n_envs": 8,
+      "rng_seed": 1234,
+      "policy": "sample",
+      "device": "cpu",
+      "splits": [
+        "train",
+        "heldout"
+      ]
+    }
+  },
+  "git": {
+    "commit": "c89777c26068fd81cca23e8c2f5e52a9edccde3a",
+    "dirty": false
+  },
+  "hardware": {
+    "machine": "x86_64",
+    "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "cpu_count": 16,
+    "nvidia_gpus": [
+      "NVIDIA GeForce RTX 3070, 621.01, 8192 MiB"
+    ]
+  },
+  "device": "cpu",
+  "python": "3.11.14",
+  "packages": {
+    "numpy": "1.26.4",
+    "crafter": "1.8.3",
+    "gymnasium": "1.4.0",
+    "torch": "2.11.0+cu128",
+    "stable_baselines3": "2.9.2",
+    "sb3_contrib": "2.9.2",
+    "minigrid": "3.2.0",
+    "pygame-ce": "2.5.8"
+  },
+  "load_avg_start": [
+    0.341796875,
+    0.0810546875,
+    0.02685546875
+  ],
+  "seed": 0,
+  "finished": "2026-12-16T04:52:35-05:00",
+  "wall_clock_s": 15.55,
+  "load_avg_end": [
+    0.39453125,
+    0.0966796875,
+    0.0322265625
+  ],
+  "queue_config_path": "configs/doorkey_overnight.yaml"
+}

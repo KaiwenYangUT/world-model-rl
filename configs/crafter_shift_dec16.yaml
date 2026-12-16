@@ -1,0 +1,21 @@
+# T45. Evaluate existing T39b checkpoints with a paired change to the initial terrain.
+# The original training configs are t39b_size12m_pool{1,50}_500k.yaml.
+experiment: crafter_shift_dec16
+source: t39b_setup_b_500k
+pools: [1, 50]
+seeds: [0, 1, 2]
+steps: [500000, 490000]
+baseline_eval: {n_episodes: 50, n_envs: 8, rng_seed: 1234, splits: [train, heldout]}
+split: heldout
+visible_n: 31
+negative_n: 19
+paired_waves: 8  # Maximum batch size. Each slot runs exactly one episode per batch.
+intervention: >-
+  Exchange each initial tree within dx +/-4 and dy +/-3 for unoccupied grass beyond that
+  rectangle. Choose nearest to spawn by Manhattan distance then x,y, subject to retaining at
+  least two reachable trees. Use cardinal moves on grass, sand and path and require a reachable
+  neighbor of a tree. Matched waves reset the policy counter on each batch.
+primary: >-
+  For each pool and seed, average original minus shifted place_table success on the 31 exposed
+  maps over 490k and 500k. Compare pool 1 drop minus pool 50 drop. Report seed sample SD and
+  separate checkpoints.

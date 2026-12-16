@@ -6,6 +6,11 @@ the world, under the same budget of game steps and the same evaluation code.
 
 [Run the DoorKey overnight queue](#doorkey-overnight-queue) · [Review Crafter results](#results)
 
+**Update (2026-12-16).** On [MiniGrid DoorKey](#doorkey-results), DreamerV3 reached the goal
+in 67/72 held-out episodes at 100k steps. Residual PPO reached it in 14/72.
+[Tree relocation](#resource-shift) tests the existing Crafter policies on the same unseen
+worlds before and after moving a resource.
+
 **Status (2026-12-15).** T34 and T42 complete the four-method Sparse comparison at 500k.
 DreamerV3 `size12m` first sustains 50% held-out worktable success at 40k steps and PPO CNN
 at 80k. Over the final two checkpoints, their scores are 87.0% and 94.7%, respectively.
@@ -58,6 +63,8 @@ Full plan, decisions and run log: [PLAN.md](PLAN.md).
 
 ## How every result is produced
 The shared protocol applies unless a run specifies a different budget or evaluation schedule.
+[DoorKey](#doorkey-results) uses a separate native goal and a single 100k endpoint.
+[Tree relocation](#resource-shift) uses a paired subset of the Crafter evaluation worlds.
 - **Environment:** `rlproj/envs/crafter_task.py`, Crafter 1.8.3, with our determinism fix and
   world cache. Target `place_table`. Episodes run up to 10,000 steps.
 - **Evaluation:** `scripts/eval.py` / `scripts/eval_dreamer.py` (shared harness). We normally score
@@ -82,7 +89,8 @@ The inventory lists the machine, budget and settings for each comparison.
 
 ### Runs
 Training time is per seed and excludes evaluation. All runs start from scratch unless noted.
-Setup B times describe the recorded runs.
+Setup B times describe the recorded runs. R35–R38 link to machine-specific run records.
+Only the idle M2 Max supplies compute-cost benchmarks.
 
 | ID | Method | Reward | Steps | Seeds | Setup | Train time / seed | Config | Results |
 |---|---|---|---|---|---|---|---|---|
@@ -120,6 +128,10 @@ Setup B times describe the recorded runs.
 | R32 | DQN 3-step | sparse | 500k | 3 | C | 12.7–16.0 min (overlapping jobs) | `ablation_sparse_dqn_nstep3_cuda_500k` | `results/ablation_sparse_sb3_cuda_500k/dqn_nstep3` |
 | R33 | PPO-LSTM | sparse | 500k | 3 | C | 6.7–8.2 min (overlapping jobs) | `ablation_sparse_ppo_lstm_cuda_500k` | `results/ablation_sparse_sb3_cuda_500k/ppo_lstm` |
 | R34 | PPO CNN, fresh 500k runs | sparse | 500k | 3 | C | 4.5–4.6 min (overlapping jobs) | `ablation_sparse_ppo_cnn_cuda_500k` | `results/ablation_sparse_sb3_cuda_500k/ppo_cnn` |
+| R35 | DoorKey PPO CNN | native | 100k | 3 | B | [run records](results/analysis/setup_b/t43b_t44_timing.csv) | `doorkey_overnight` | [ppo_cnn](results/doorkey_overnight/ppo_cnn/) |
+| R36 | DoorKey PPO-LSTM | native | 100k | 3 | B | [run records](results/analysis/setup_b/t43b_t44_timing.csv) | `doorkey_overnight` | [ppo_lstm](results/doorkey_overnight/ppo_lstm/) |
+| R37 | DoorKey PPO residual CNN | native | 100k | 3 | B | [run records](results/analysis/setup_b/t43b_t44_timing.csv) | `doorkey_overnight` | [ppo_residual_cnn](results/doorkey_overnight/ppo_residual_cnn/) |
+| R38 | DoorKey DreamerV3 `size12m`, ratio 128 | native | 100k | 3 | D | [run records](results/doorkey_overnight/dreamerv3_size12m/) | `doorkey_overnight` | [dreamerv3_size12m](results/doorkey_overnight/dreamerv3_size12m/) |
 
 Configs are in `configs/<name>.yaml`. R11–R12 and R26–R30 use bf16 and JAX 0.4.33, while R13–R15 use fp32
 and JAX 0.6.2. R14 continues training from R13's checkpoint and replay memory instead of
@@ -140,6 +152,8 @@ isolated causal effect or compute-efficiency ranking.
 | **E6** Number of training worlds | RQ2 | 1 / 10 / 50 / 500 worlds | standard reward, 500k, same setup within method | PPO: R20–R23 (A). DreamerV3: R27–R30 (B) | done ([P3](#p3)) |
 | **E7** World-model error vs. horizon | RQ3 | imagination horizon k = 0–16 | per run | `wm_eval` on the replay memory of R7–R15; T15 held-out records ready | unseen-world data complete; numerical analysis pending T16 ([P9](#p9)) |
 | **E8** How the reward reaches the policy | RQ3 | direct `repval` loss weight 0.3 / 0 | sparse reward, `size1m`, 250k, setup B | R12 vs R26 | T35a done, T35b pending ([P2](#p2)) |
+| **E9** DoorKey | RQ1, second environment | method and PPO encoder | native reward, fixed layouts, 100k | [Random](results/doorkey_overnight/random/seed0/), R35–R38 | done ([P21](#p21)) |
+| **E10** Tree relocation | RQ2 | initial tree locations | same world, policy, slot and sampling stream within pairs | R27, R29 at 490k and 500k | [paired evaluation](#resource-shift) done ([P3](#p3)) |
 
 ## Results
 ### Main comparison (standard reward)
@@ -238,6 +252,78 @@ startup and training, with evaluation timed separately. Compare the endpoint of 
 PPO leads on unseen worlds by **19.3 ± 9.0 points** (mean paired difference ± sample SD).
 It takes 22.4 times as many environment steps in that time. [Paired runs](results/analysis/setup_b/t40_walltime.csv)
 · [Summary](results/analysis/setup_b/t40_summary.csv) · [Figure](figures/t40_walltime.png).
+
+<a id="doorkey-results"></a>
+### MiniGrid DoorKey (E9, 100k, setups B and D)
+Can a policy learn to pick up the key, unlock the door and reach the goal in a second
+environment? [DoorKey 6×6](rlproj/envs/doorkey.py) gives a partial 64×64 RGB view and a
+reward only for reaching the goal, decreasing with time. We sample actions on 24 training layouts
+once each and 12 held-out layouts twice each at 0, 10k, …, 100k. SB3 finishes its rollout at
+100,352 steps. The table scores the 100k checkpoint. Values are means ± sample SD across
+training seeds 0–2. AUC integrates goal success over 0–100k by trapezoids and divides by 100k.
+The methods share an action budget. PPO runs on setup B and DreamerV3 on D with replay ratio
+128. The comparison cannot establish compute efficiency or isolate the effect of imagination.
+The 72 held-out episodes per method and checkpoint reuse the same 12 layouts.
+
+| Method | Training goal success | Held-out goal success | Held-out successes per seed (out of 24) | Held-out AUC |
+|---|---:|---:|---|---:|
+| Random (one evaluation) | 0/24 | 1/24 | – | – |
+| PPO CNN (R35) | 4.17 ± 7.22% | 6.94 ± 12.03% | 5 / 0 / 0 | 3.68 ± 3.65% |
+| PPO-LSTM (R36) | 1.39 ± 2.41% | 2.78 ± 4.81% | 0 / 2 / 0 | 2.08 ± 1.25% |
+| PPO residual CNN (R37) | 36.11 ± 44.55% | 19.44 ± 30.14% | 13 / 0 / 1 | 10.97 ± 10.05% |
+| DreamerV3 `size12m` (R38) | 100.00 ± 0.00% | 93.06 ± 2.41% | 23 / 22 / 22 | 61.60 ± 8.99% |
+
+- **Completing the sequence.** At initialization, DreamerV3 picked up the key in 69/72
+  held-out episodes, unlocked the door in 12 and finished in none. At 50k it unlocked the
+  door in 72/72 and finished in 71/72. Each seed finished at least 23 of its 24 episodes.
+  Mean goal success stayed above 90% at every measured checkpoint from 50k to 100k.
+- **Where methods differ.** At 100k, residual PPO and DreamerV3 picked up the key in
+  65 and 67 of 72 episodes, respectively. Residual PPO unlocked the door in 22 and finished
+  in 14. DreamerV3 completed both steps in all 67 episodes where it picked up the key.
+  Even random picked up the key in 22/24 episodes. PPO-LSTM showed no consistent advantage.
+- **Encoder ablation.** The [skip connection](rlproj/adapters/sb3_features.py) adds a cropped
+  input to the final convolution before ReLU. Both PPO policies use the same training settings,
+  604,840 parameters and [matching initial weights](results/analysis/setup_b/t44_initial_weights.csv)
+  within each seed. Held-out AUC increased in all three pairs. At 100k, the paired gain in
+  held-out goal success was **+12.50 ± 18.16 pp**, with 8 of the 9 extra successes from
+  seed 0. Replication is needed.
+
+[Report comparison](report/doorkey-figures/05-method-comparison.pdf) · [DreamerV3 findings](report/doorkey-findings.md) ·
+[Checkpoint counts](results/analysis/doorkey_checkpoints.csv) · [Per-seed results](results/analysis/doorkey_summary.csv) ·
+[Config](configs/doorkey_overnight.yaml) · [Shared evaluations](results/doorkey_overnight/) ·
+[Setup B run times](results/analysis/setup_b/t43b_t44_timing.csv) ·
+[Goal curves](figures/doorkey_success.png) · [Milestones](figures/doorkey_milestones.png)
+
+<a id="resource-shift"></a>
+### Crafter resource distribution shift (E10, setup B)
+Does training on more worlds reduce sensitivity to moving trees? We reused the standard-reward
+DreamerV3 `size12m` checkpoints from R27 and R29. On 31 of 50 held-out worlds we moved all
+70 initially visible trees to eligible empty grass outside the initial 9×7 view, choosing
+tiles nearest to spawn by Manhattan distance. Tree count and spawn stayed fixed. Each pair
+shares the same world, checkpoint, batch slot and action-sampling stream. We averaged the
+490k and 500k results within each seed on those 31 worlds (62 episodes per condition).
+We report mean ± sample SD across seeds 0–2.
+
+| Training worlds | Original table success | Trees moved | Change (moved − original, pp) |
+|---|---:|---:|---:|
+| 1 (R27) | 34.41 ± 27.44% | 36.56 ± 28.32% | +2.15 ± 3.36 |
+| 50 (R29) | 84.95 ± 7.96% | 87.63 ± 7.62% | +2.69 ± 0.93 |
+
+The 50-world policies score higher in both conditions. We report changes as moved minus
+original, so positive values mean higher success after relocation. The change for 50 worlds
+minus the change for one equals the protocol’s drop for one world minus the drop for 50.
+This contrast is **+0.54 ± 2.46 pp** overall, +2.15 pp at 490k and −1.08 pp at 500k. We see no clear
+evidence that either group is less sensitive to this shift. The shortest static path to a tree
+including interaction shortened on 22 worlds and stayed unchanged on nine (mean 4.90 → 4.00
+actions, ignoring turns). This intervention changes both visibility and access.
+
+We reproduced the 600 original T39b episodes and matched all 228 pairs on the 19 unchanged
+worlds. Both checks are excluded from the estimates. Use the paired originals above as the
+reference because the evaluation subset and batching differ from E6.
+
+[Protocol](configs/crafter_shift_dec16.yaml) · [Tree swaps and frame hashes](results/analysis/setup_b/t45_layouts.json) ·
+[Shared evaluations](results/crafter_shift_dec16/) · [Paired results](results/analysis/setup_b/t45_resource_shift.csv) ·
+[Figure](figures/resource_shift.png)
 
 ### Findings so far
 - **RQ1:**
@@ -377,6 +463,7 @@ choice we made, not something to measure) · **closed** (answered; new runs are 
 | [P18](#p18) | Evaluation was too noisy at 20 episodes | validity | solved | – |
 | [P19](#p19) | Upstream DreamerV3 dropped its world-model metrics | practical | solved | – |
 | [P20](#p20) | R17–R23 ran on uncommitted code; an edit mid-run broke one evaluation | practical | solved | – |
+| [P21](#p21) | Can the baselines learn DoorKey, and does the encoder matter? | RQ1 | partly solved | T43 (Haozhe), T43b and T44 (Cosmo) done |
 
 ### Research problems
 <a id="p1"></a>
@@ -479,6 +566,8 @@ choice we made, not something to measure) · **closed** (answered; new runs are 
   reproduced [all 300 episode records](results/t39b_setup_b_500k/dreamerv3_size12m_pool500/seed1/recheck_480k_500k.json).
   We retain 490k. The unseen difference (500 minus 50 worlds) is −2.0 points over the final two
   checkpoints and +15.3 points at 500k alone. The reason for the dip remains open.
+- **Follow-up (T45, Cosmo).** [Paired tree relocation](#resource-shift) changes success by
+  similar amounts for R27 and R29. A visibility-only test would also match resource distance.
 - **Next:** inspect action frequencies around the dip and check other single training worlds.
   Compare training and unseen worlds directly, including the distance to the nearest tree.
 
@@ -518,6 +607,16 @@ choice we made, not something to measure) · **closed** (answered; new runs are 
 - **Result:** PPO leads on unseen worlds in all three pairs. R29 uses the exact 500k snapshot
   here, so its 75.3% differs from the pooled 77.0% in E6. The result applies to elapsed training
   time on this machine. PPO had many more interactions with the environment.
+
+<a id="p21"></a>
+#### P21. Can the baselines learn DoorKey, and does the encoder matter? · RQ1 · partly solved
+- **Observed.** Crafter alone leaves open whether our results carry over to a second task.
+  In [DoorKey](#doorkey-results), picking up the key is common even under random actions.
+- **Hypothesis.** Memory or a skip connection could help the policy complete the sequence.
+- **Tried (T43, T43b, T44).** R35–R38 share the layout split and action budget. DreamerV3
+  learned the full sequence in all three seeds. The residual variant improved held-out AUC
+  over PPO, but final success varied sharply by seed ([P10](#p10)).
+- **Status.** Comparison complete. More paired seeds would test how often the residual gain repeats.
 
 ### Validity problems (could a result be wrong or unfair?)
 <a id="p6"></a>
@@ -826,7 +925,7 @@ Each person's problems, implementation, runs and analysis.
 |---|---|---|---|---|
 | **Kevin** (A) | P3, P4, P6, P9 (analysis) | `train_pool` key, tech-tree analysis, `wm_eval` on unseen-world games with per-achievement recall, report skeleton | model-free 500k runs, PPO number-of-worlds runs (~8 h on A) | RQ2 number of worlds, tech-tree depth, RQ3 on unseen worlds |
 | **Haozhe** (C) | P1, P7, P8, P12, P9 (data) | commit + test the resume launcher, unseen-world game collector, demo GIFs | `size12m`: from scratch, sparse × 3, `repval` off, optional `size25m` (~25 h on C) | does resuming matter; how much the reward matters at `size12m`; what the demos show |
-| **Cosmo** (B) | P2, P3 (DreamerV3), P5, P10, P11 | `repval` weight ablation, per-seed curves and AUC, training-time matching | T35a, T36, T37, T39b and T40 complete | reward paths, generalization, seed variance and compute time |
+| **Cosmo** (B) | P2, P3 (DreamerV3), P5, P10, P11, P21 | `repval` weight ablation, per-seed curves and AUC, training-time matching | T35a, T36, T37, T39b, T40, T43b, T44 and T45 complete | reward paths, generalization, seed variance, compute time and DoorKey |
 
 Machine hours are estimates scaled from measured times.
 
@@ -863,7 +962,7 @@ Machine hours are estimates scaled from measured times.
 - **Machine:** `size1m` trains 250k steps in ~0.8 h. `size12m` fits in 8 GB with bf16 and
   completed all twelve 500k runs at ratio 128.
 - **Focus:** how the reward reaches DreamerV3's policy (P2), training worlds (P3), compute
-  cost (P5, P11) and seed variance (P10).
+  cost (P5, P11), seed variance (P10) and DoorKey (P21).
 
 | Task | Problem | Job | Setup B run time | Status |
 |---|---|---|---|---|
@@ -872,13 +971,16 @@ Machine hours are estimates scaled from measured times.
 | T36 | P10 | Per-seed curves and normalized AUC | existing evaluations | done (R1–R30) |
 | T40 | P5 | PPO matched to R29 by training time | 8 h 55 min train + 10 min eval | done (R31) |
 | T39b | P3 | DreamerV3 on 1 / 10 / 50 / 500 worlds, 500k × 3 each | ~36 h 36 min train + 10 h 58 min eval | done (R27–R30) |
+| T43b | P21 | DoorKey random reference, PPO and PPO-LSTM | 19 min 51 s train + 14 min 44 s eval, plus 16 s random | done (R35–R36) |
+| T44 | P21, P10 | DoorKey residual PPO | 7 min 25 s train + 6 min 45 s eval | done (R37) |
+| T45 | P3 | Paired tree relocation | 46 min 13 s including replay and controls | done (R27, R29) |
 
-The T39b total includes an estimate for training on one world with seed 1. All success
+The T39b total includes an estimate for training on one world with seed 1. T39b success
 rates come from the [shared evaluation records](results/t39b_setup_b_500k/).
 
 ## Repository layout
 - `rlproj/`: shared code.
-  - `envs/`: the Crafter wrapper.
+  - `envs/`: the Crafter and DoorKey wrappers.
   - `eval/`: the harness and metrics.
   - `adapters/`: one interface over all four methods.
   - `utils/`: config, metadata and CSV schemas.
@@ -928,6 +1030,8 @@ uv pip install --python venv_dreamer/bin/python -r requirements-dreamer-nvidia.l
 ```
 
 ## DoorKey overnight queue
+
+[Results on setups B and D](#doorkey-results) include the optional `--with-residual` run.
 
 ### Run on the GPUs
 
@@ -1000,6 +1104,15 @@ and smoke testing, plus 1–1½ hours for one treatment seed or 3–4 GPU hours 
 if the existing controls can be reused. [Reward head](third_party/dreamerv3/dreamerv3/agent.py#L173)
 
 ## Reproduce
+- **E9 and E10.** Rebuild the four-method DoorKey and paired Crafter summary CSVs and figures
+  from the shared episodes with `python plots/plot_setup_b_followup.py` in the SB3 environment.
+- **E10 only.** Run `python scripts/eval_resource_shift.py --validate` to verify the original
+  and relocated frames. To repeat the evaluation in the Dreamer environment, replace
+  `--validate` with `--seed 0`, `--seed 1` or `--seed 2`. Pass `--runs PATH` for the parent
+  directory of `t39b_setup_b_500k/`. New evaluations go under `runs/shift_recheck/`.
+  Compare against the archived T39b weights on the original CUDA setup. The script checks
+  weight hashes and compares both evaluation CSVs with the stored records.
+
 ```bash
 # Tests
 .venv-sb3/bin/python -m unittest discover -s tests -t .

@@ -1,0 +1,7 @@
+exp,method,seed,ckpt_env_steps,wall_clock_s,split,n_episodes,success_rate,success_ci_lo,success_ci_hi,mean_return,mean_len,mean_steps_to_success,target,reward_mode
+crafter_shift_dec16,dreamerv3_size12m_pool1_original,2,490000,10378.1,heldout,31,0.9032,0.751,0.9665,3.7452,190.74,50.18,collect_wood,crafter
+crafter_shift_dec16,dreamerv3_size12m_pool1_original,2,490000,10378.1,heldout,31,0.2258,0.1139,0.3981,3.7452,190.74,194.57,place_table,crafter
+crafter_shift_dec16,dreamerv3_size12m_pool1_original,2,490000,10378.1,heldout,31,0.0968,0.0335,0.249,3.7452,190.74,188.67,make_wood_pickaxe,crafter
+crafter_shift_dec16,dreamerv3_size12m_pool1_original,2,500000,10587.5,heldout,31,0.9032,0.751,0.9665,3.5839,179.61,49.39,collect_wood,crafter
+crafter_shift_dec16,dreamerv3_size12m_pool1_original,2,500000,10587.5,heldout,31,0.4839,0.3197,0.6516,3.5839,179.61,147.73,place_table,crafter
+crafter_shift_dec16,dreamerv3_size12m_pool1_original,2,500000,10587.5,heldout,31,0.1935,0.0919,0.3628,3.5839,179.61,160.17,make_wood_pickaxe,crafter

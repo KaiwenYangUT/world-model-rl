@@ -1,0 +1,7 @@
+exp,method,seed,ckpt_env_steps,wall_clock_s,split,n_episodes,success_rate,success_ci_lo,success_ci_hi,mean_return,mean_len,mean_steps_to_success,target,reward_mode
+doorkey_overnight,random,0,0,0,train,24,0.9167,0.7415,0.9768,0.0,360.0,78.41,pick_up_key,native
+doorkey_overnight,random,0,0,0,train,24,0.2917,0.1491,0.4917,0.0,360.0,184.0,unlock_door,native
+doorkey_overnight,random,0,0,0,train,24,0.0,0.0,0.138,0.0,360.0,,reach_goal,native
+doorkey_overnight,random,0,0,0,heldout,24,0.9167,0.7415,0.9768,0.007,358.88,109.41,pick_up_key,native
+doorkey_overnight,random,0,0,0,heldout,24,0.2083,0.0924,0.4047,0.007,358.88,171.8,unlock_door,native
+doorkey_overnight,random,0,0,0,heldout,24,0.0417,0.0074,0.2024,0.007,358.88,333.0,reach_goal,native

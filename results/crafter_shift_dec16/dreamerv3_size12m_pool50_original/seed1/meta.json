@@ -1,0 +1,164 @@
+{
+  "git": {
+    "commit": "7183cd387c3145c8d9415bd29e23006a7f17debb",
+    "dirty": true
+  },
+  "hardware": {
+    "machine": "x86_64",
+    "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "cpu_count": 16
+  },
+  "device": "cuda (jax)",
+  "python": "3.11.14",
+  "packages": {
+    "numpy": "1.26.4",
+    "crafter": "1.8.3",
+    "gymnasium": "1.4.0",
+    "jax": "0.4.33",
+    "jaxlib": "0.4.33"
+  },
+  "seed": 1,
+  "source_sha256": {
+    "paired.py": "7c151da1c3aea017f9d24cc3db96ceacb18a67618f425680db56733dac057ae9",
+    "shift_env.py": "57ed69708808ac59e65234f7c8ef911c3c5b191ff7270a965d9591f64280c512",
+    "settings.json": "68bddfa70e49ac6fc13f3137e214967a56dce499d3557913d56e223c64fbc36d",
+    "layout.csv": "dabe1ef5f0a821b5317d8fb347b09296cc6f5e69ee44c050e7c60717108fe23a",
+    "harness.py": "74fad299f4e1007a25852661e670311eb62edad8a20b924352cb633c8d7b484f",
+    "dreamer.py": "f6295671acea4dfdf375a768e491fbce445809b337bf2ac36bded31c77e32fbe"
+  },
+  "config_path": "configs/crafter_shift_dec16.yaml",
+  "config": {
+    "experiment": "crafter_shift_dec16",
+    "source": "t39b_setup_b_500k",
+    "pools": [
+      1,
+      50
+    ],
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "steps": [
+      500000,
+      490000
+    ],
+    "baseline_eval": {
+      "n_episodes": 50,
+      "n_envs": 8,
+      "rng_seed": 1234,
+      "splits": [
+        "train",
+        "heldout"
+      ]
+    },
+    "split": "heldout",
+    "visible_n": 31,
+    "negative_n": 19,
+    "paired_waves": 8,
+    "intervention": "Exchange each initial tree within dx +/-4 and dy +/-3 for unoccupied grass beyond that rectangle. Choose nearest to spawn by Manhattan distance then x,y, subject to retaining at least two reachable trees. Use cardinal moves on grass, sand and path and require a reachable neighbor of a tree. Matched waves reset the policy counter on each batch.",
+    "primary": "For each pool and seed, average original minus shifted place_table success on the 31 exposed maps over 490k and 500k. Compare pool 1 drop minus pool 50 drop. Report seed sample SD and separate checkpoints."
+  },
+  "method": "dreamerv3_size12m_pool50_original",
+  "source_config": {
+    "exp": "t39b_setup_b_500k",
+    "method": "dreamerv3_size12m_pool50",
+    "env": {
+      "target": "place_table",
+      "reward_mode": "crafter",
+      "length": 10000,
+      "train_pool": 50
+    },
+    "ckpt_every_steps": 10000,
+    "eval": {
+      "n_episodes": 50,
+      "n_envs": 8,
+      "rng_seed": 1234,
+      "splits": [
+        "train",
+        "heldout"
+      ]
+    },
+    "dreamer_flags": {
+      "configs": [
+        "crafter",
+        "size12m"
+      ],
+      "run.steps": 500000,
+      "run.train_ratio": 128,
+      "run.envs": 4,
+      "run.eval_envs": 2,
+      "run.eval_eps": 20,
+      "run.report_every": -1,
+      "run.save_every": 600,
+      "run.log_every": 60,
+      "replay.size": 100000,
+      "jax.platform": "cuda",
+      "jax.compute_dtype": "bfloat16",
+      "jax.prealloc": false,
+      "logger.outputs": [
+        "jsonl"
+      ]
+    }
+  },
+  "source_config_path": "configs/t39b_size12m_pool50_500k.yaml",
+  "source_command": [
+    "paired.py",
+    "1"
+  ],
+  "started": "2026-12-16T06:09:38-05:00",
+  "finished": "2026-12-16T06:16:40-05:00",
+  "wall_clock_s": 422.17,
+  "timing_scope": "Joint run for both arms, replay and controls. Count once per pool and seed. eval.csv reports source training time.",
+  "provenance": "Archived per-checkpoint shared evaluations joined in step order. Hashes refer to the original run files before merging.",
+  "checkpoints": [
+    {
+      "ckpt_env_steps": 490000,
+      "agent_sha256": "32714faa63c82deac2bfeca68204df4234ac9a4398df2e9645c569af63b6064f",
+      "started": "2026-12-16T06:13:05-05:00",
+      "finished": "2026-12-16T06:16:40-05:00",
+      "wall_clock_s": 214.51,
+      "load_s": 1.3548370420003266,
+      "reproduction_s": 33.14040592999936,
+      "paired_s": 176.57540792600048,
+      "exact_reproduction": 50,
+      "negative_control": 19,
+      "output_sha256": {
+        "original_eval.csv": "93c5d92dd1cfe14985e2d81f65891beb6629b644573338e5aa062400588a65d4",
+        "original_eval_episodes.csv": "89a84012663cad539185795600eb7a5c629da61fd84e56b14083ebe90d8ecf30",
+        "shifted_eval.csv": "1a1427ce9b21b27ea81b09857c6389d04c21b9f2768f0e834f740a1332a14e09",
+        "shifted_eval_episodes.csv": "8b282edc111e6427e04e51ededff47a5b39d05f4eb18b9e028a2ae2cb24f0852",
+        "unchanged_a_eval.csv": "9a8ee5e87c842ba58c960fed14bf61f963f80323eafd5b555ba3782055f2bdfe",
+        "unchanged_a_eval_episodes.csv": "86a0157138ee9fc8af78b8a65fa10fdc9cb19623cc54884ae113fd0574b4a1af",
+        "unchanged_b_eval.csv": "c40434606a8826c35b6a54c15f393e3381f59fb20e47c3fee8039b0091ae761d",
+        "unchanged_b_eval_episodes.csv": "86a0157138ee9fc8af78b8a65fa10fdc9cb19623cc54884ae113fd0574b4a1af",
+        "reproduction_eval.csv": "adbaec51617343104f2fdb527b911b17ced3f79053b3153cce17783b33b69d42",
+        "reproduction_eval_episodes.csv": "5126f4b84be89101029be43eb85f16932a3d31c6cb9d0f6ce0143ab6209e8b1b"
+      }
+    },
+    {
+      "ckpt_env_steps": 500000,
+      "agent_sha256": "4bf70491da7b6a7ea00392e3fe87fc8dfe58f23cc70200475780ee2074826fab",
+      "started": "2026-12-16T06:09:38-05:00",
+      "finished": "2026-12-16T06:13:05-05:00",
+      "wall_clock_s": 207.66,
+      "load_s": 1.3175562720007292,
+      "reproduction_s": 32.46037094999974,
+      "paired_s": 170.49236745300004,
+      "exact_reproduction": 50,
+      "negative_control": 19,
+      "output_sha256": {
+        "original_eval.csv": "5ba0b9902222d8047088c85095727005c7fac976a9edc2cb7b4957de03af751c",
+        "original_eval_episodes.csv": "14b0b08ad1d162f687bb09241cdfd38035acbf64950ce6314261b697f806b6ab",
+        "shifted_eval.csv": "2fb78417422190f246dfd08d69234f47cc9eb8690a215f8f4e9e6b676765f5a7",
+        "shifted_eval_episodes.csv": "de0ad8a4b3e087077ef6ea138c24275d867c170077b0922c8c3b98b731495993",
+        "unchanged_a_eval.csv": "d48eb0ccbdee7aaf28c7ccdf32f69f3a49cefc8fc546d3bd5a4766123633fed5",
+        "unchanged_a_eval_episodes.csv": "12c4ad4528fe8a832b44d94329c0140dd5a13705b8a9ca3b449bb02bd344afdc",
+        "unchanged_b_eval.csv": "3fea45888c987aa3aa57e96d3e5ad130042cb3013bf9c79d4bb91cf9138f6856",
+        "unchanged_b_eval_episodes.csv": "12c4ad4528fe8a832b44d94329c0140dd5a13705b8a9ca3b449bb02bd344afdc",
+        "reproduction_eval.csv": "80e0049f8270dd541ea8cf4b81a8acf0b48f67d01e9f63f223a7dece0b2654d7",
+        "reproduction_eval_episodes.csv": "eaf573e2219f1dabed367981b5f9d1d9130afc150929f3d2a69eeadc2f4a8ed4"
+      }
+    }
+  ]
+}
