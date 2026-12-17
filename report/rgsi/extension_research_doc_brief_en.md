@@ -1,6 +1,6 @@
 # Extension study at a glance: Reliability-Gated Self-Imitation (RG-SI)
 
-> Short version (2026-12-16), English counterpart of [extension_research_doc_brief.md](extension_research_doc_brief.md). The full version (design rationale, Algorithm 1, actual code, all figures) is [extension_research_doc_en.md](extension_research_doc_en.md).
+> Short version (updated 2026-12-17: SI and RG-SI now have 3 seeds at 250k steps; new all-achievement evaluation and analysis of learning with fewer steps), English counterpart of [extension_research_doc_brief.md](extension_research_doc_brief.md). The full version (design rationale, Algorithm 1, actual code, all figures) is [extension_research_doc_en.md](extension_research_doc_en.md).
 > All numbers come from [summary_table.md](../../results/analysis/extension/summary_table.md) and the raw evaluation files.
 
 ## 0. Read this first: the task and the metrics
@@ -17,7 +17,7 @@
 - **Methods.**
   - DreamerV3 is a model-based method. It first learns a world model from real experience: a neural network that predicts the next observation and the reward. It then trains its policy network (actor) on trajectories simulated by the world model. The DreamerV3 paper calls this imagination.
   - We use two sizes: DreamerV3-12M (about 10.5M parameters) and DreamerV3-1M (about 0.7M parameters).
-  - PPO is a model-free method that learns directly from real interaction. It serves only as a background reference for early learning speed.
+  - PPO is a model-free method that learns directly from real interaction. It serves as a background reference for learning speed and overall performance.
 - **Seed (random seed).**
   - One seed is one independent training run from scratch: same method and configuration, different random seed.
   - "3 seeds" means three independent runs, used to check that a result is not a fluke.
@@ -32,7 +32,7 @@
 - The number of episodes behind each figure is listed in the appendix table at the end.
 - **Figure conventions.**
   - Each model keeps one colour: DreamerV3-12M dark blue, DreamerV3-1M light blue.
-  - The original is dashed, + RG-SI is solid, and SI (self-imitation with the weight fixed at 1) is dash-dot.
+  - The original is dashed, + RG-SI is solid, and SI (self-imitation with the weight fixed at 1) is dash-dot. In bar charts the original is a hatched hollow bar, SI a dotted light bar and RG-SI a filled bar.
   - Model-free methods are solid: PPO dark grey, PPO-LSTM green, DQN (3-step) amber.
   - Exception: figure 1 only recaps the algorithms of the main project and involves no before/after comparison, so all of its lines are solid, one colour per algorithm.
 - **Notation** (as in the DreamerV3 paper):
@@ -53,9 +53,12 @@
 We gave the DreamerV3 actor a new training signal: besides practising on simulated trajectories, it directly imitates its own actions **in the real game** that turned out better than expected. With it:
 
 - **DreamerV3-12M.** Early in training (20k–100k steps), the share of episodes on unseen maps in which a table is placed rises from **9.3% to 24.0%**, matching PPO's 24.8% over the same period.
+- **DreamerV3-12M at the end of training** (240k–250k steps): **58.0% → 64.0%**, no drop. The overall score over all 22 achievements (Crafter score) rises from 3.67 to 6.22, above PPO's 4.99.
 - **DreamerV3-1M.** At 240k–250k steps, the share of episodes in which a table is placed rises from **1.7% to 28.7%**. The small model, which previously barely learned to place a table, now learns it.
 
-Both results come from 3 independent runs (3 seeds), and every run improves.
+All results come from 3 independent runs (3 seeds) per method.
+
+This also answers the proposal's expectation that DreamerV3 learns with fewer steps: **it does so when its world model can already predict the reward of the target behaviour**. Under the standard reward this fails for the first ~100k steps, and RG-SI covers that period (section 4.6).
 
 ## 2. The problem we observed
 
@@ -131,7 +134,8 @@ The method has two parts; the orange part ④ in figure 2 is new.
 **Compared methods:**
 - **Original DreamerV3**: the main comparison, run on the same machine with the same configuration as the new runs.
 - **SI**: self-imitation only, with the weight fixed at 1, independent of how accurate the reward head is. It tests whether weighting by the reward head's accuracy helps.
-- **PPO**: only a background reference for early learning speed, not a competitor to beat.
+- **PPO**: a background reference for learning speed and overall performance.
+- All new runs train to 250k steps with 3 seeds. 12M + RG-SI seeds 1 and 2 were first trained to 150k steps and then resumed to 250k with the same configuration from the automatically saved training state; their 0–150k evaluations are identical before and after the resume (section 3 of the full version).
 
 ## 4. Results
 
@@ -150,24 +154,23 @@ The method has two parts; the orange part ④ in figure 2 is new.
   - The original's 3 seeds reach 0%, 1% and 4%; with RG-SI they reach 29%, 33% and 24%.
   - No original seed reaches 20% at two consecutive checkpoints within 250k steps. With RG-SI the 3 seeds do so at 140k, 110k and 180k steps.
 - **DreamerV3-12M late in training.**
-  - Seeds 1 and 2 of RG-SI were trained only to 150k steps, so only seed 0 can be compared.
-  - At 240k–250k steps, the original seed 0 reaches 63% and RG-SI 64%: no drop.
+  - At 240k–250k steps, the original's 3 seeds reach 63%, 48% and 63%; with RG-SI they reach 64%, 65% and 63%. Pooled, 58.0% vs 64.0% with overlapping intervals, so what we can say is "no drop, and very consistent across the 3 seeds".
+  - The first step at which success reaches 50% at two consecutive checkpoints moves from 220k, 200k and 210k to 160k, 190k and 190k.
 
 **Table 1: Key metrics**
 
 | Method | Independent runs (seeds) | First step with success ≥ 20% at two consecutive checkpoints (per seed) | Success, 20k–100k steps | 20k–60k steps: share of episodes with wood that placed a table | Success, 240k–250k steps |
 |---|---|---|---|---|---|
 | PPO (background reference) | 3 | 60k / 60k / 30k | 24.8% [23–27] | 42% | 54.7% [49–60] |
-| DreamerV3-12M (original) | 3 | 70k / 80k / 130k | 9.3% [8–11] | 1% | Seed 0 only: 63.0% [53–72] |
-| 12M + SI | 1 | 60k | 21.8% [18–26] | 32% | Seed 0 only: 47.0% [38–57] |
-| **12M + RG-SI** | 3 | **40k / 60k / 40k** | **24.0% [22–26]** | **37%** | Seed 0 only: 64.0% [54–73] |
+| DreamerV3-12M (original) | 3 | 70k / 80k / 130k | 9.3% [8–11] | 1% | 58.0% [52–63] |
+| 12M + SI | 3 | 60k / 60k / 30k | 23.9% [22–26] | 41% | 49.3% [44–55] |
+| **12M + RG-SI** | 3 | **40k / 60k / 40k** | **24.0% [22–26]** | **37%** | **64.0% [58–69]** |
 | DreamerV3-1M (original) | 3 | Not reached by 250k in any seed | 2.6% [2–4] | 15% | 1.7% [1–4] |
-| 1M + SI | 1 | 200k | 7.6% [5–10] | 23% | 27.0% [19–36] |
+| 1M + SI | 3 | 200k / 110k / 100k | 9.5% [8–11] | 24% | 24.7% [20–30] |
 | **1M + RG-SI** | 3 | **140k / 110k / 180k** | **12.7% [11–15]** | **33%** | **28.7% [24–34]** |
 
 *Table notes.*
-- *The last column of the 12M rows compares seed 0 only, because only seed 0 with RG-SI was trained to 250k steps. The original 12M's 3 seeds pooled give 58.0% [52–63].*
-- *All percentages pool episodes over several seeds and checkpoints; the appendix table lists the number of episodes behind each cell.*
+- *All percentages pool episodes over 3 seeds and several checkpoints; the appendix table lists the number of episodes behind each cell. Per-seed values: [per_seed_table.md](../../results/analysis/extension/per_seed_table.md).*
 
 ### 4.2 Why it works (figure 4)
 
@@ -191,16 +194,16 @@ Note that RG-SI does not make the simulated trajectories correct. At 20k–60k s
 
 ### 4.3 How the weight g changes, and whether it is needed ([figure 5 of the full version](../../figures/extension/final/fig5_gate_ablation.png))
 
-- **DreamerV3-12M.** g is 0.96 at the start of training, falls to 0.43 at 40k steps and to 0.21 at 240k steps.
+- **DreamerV3-12M.** g is 0.97 at the start of training, falls to 0.41 at 40k steps and to 0.21 at 240k steps (mean of 3 seeds, which nearly coincide).
 - **DreamerV3-1M.** Its reward head stays fairly inaccurate, so g is still 0.43 at 240k steps; 1M keeps relying more on real experience throughout.
 - **A flaw.**
-  - For 12M, g has already fallen to 0.59 at 20k steps, when the reward head still predicts only 0.05 for placing a table.
+  - For 12M, g has already fallen to about 0.6 at 20k steps, when the reward head still predicts only 0.05 for placing a table.
   - The reason is that g is the mean error over all achievement rewards, so it is dominated by frequent rewards such as waking up and collecting saplings, and is insensitive to a rare reward like placing a table.
-- **Comparison with SI, whose weight is fixed at 1** (seed 0 only for each model size).
-  - **12M at 240k–250k steps.**
-    - SI reaches 47% [38–57] and RG-SI 64% [54–73]. The two intervals overlap, so we can only say that the gate may help.
-    - A possible explanation: compared with the original seed 0, the SI agent collects wood in fewer episodes (85% → 71%) and makes wood pickaxes more often (16%; original seed 0: 0%), so wood is diverted into tools.
-  - **1M at 240k–250k steps.** The two are close (SI 27%, RG-SI 29%), but SI reaches 20% at two consecutive checkpoints later (200k vs 140k steps).
+- **Comparison with SI, whose weight is fixed at 1** (3 seeds per method).
+  - **Equally effective early.** For 12M at 20k–100k steps, SI reaches 23.9% and RG-SI 24.0%. Self-imitation itself removes the avoidance.
+  - **12M at the end of training SI is lower.** At 240k–250k steps SI reaches 49.3% [44–55] and RG-SI 64.0% [58–69]; per seed 47%, 38%, 63% vs 64%, 65%, 63%. Two SI seeds are clearly lower and one matches RG-SI. The seeds vary widely, so this is moderate evidence: the gate very likely helps 12M late in training, mainly by making the outcome more stable.
+  - **The direct reason SI is lower is that fewer episodes collect wood** (72% vs 88% for RG-SI); among episodes with wood, the share that places a table is similar for all three (about 70%).
+  - **1M.** RG-SI is slightly better early (12.7% vs 9.5% at 20k–100k steps; every RG-SI seed is above every SI seed), and the two are close at the end of training (28.7% vs 24.7%, intervals overlap).
 
 ### 4.4 Other achievements (figure 6 of the full version)
 
@@ -209,33 +212,72 @@ The new loss is not specific to tables: any action whose real outcome was better
 - **Placing a sapling** (place_plant, consumes one sapling).
   - The original 12M drops to 17% at 20k steps, and the original 1M drops to 10% at 40k steps. This is the same kind of drop as for placing a table.
   - With RG-SI there is no such drop.
-- **Making a wood sword** (make_wood_sword, consumes wood next to a table). 12M with RG-SI reaches 11% at 150k steps (3 seeds); the original stays close to 0%.
+- **Making a wood sword** (make_wood_sword, consumes wood next to a table). 12M with RG-SI reaches 20% at 240k–250k steps; the original stays close to 0% within 250k steps, and PPO reaches 6%.
 - **Drinking water** (collect_drink, consumes nothing; used as a control).
-  - 12M shows no consistent direction: before 150k steps it is slightly higher at 20k–40k steps and slightly lower at 60k–150k steps.
+  - 12M shows no consistent direction, and at the end of training the two are the same (77% vs 78%).
   - 1M with RG-SI is slightly higher from about 80k steps.
-  - The claim that only resource-consuming actions are affected therefore does not fully hold for 1M.
+  - The claim that only resource-consuming actions are affected therefore holds for 12M but not fully for 1M.
+
+### 4.5 All-achievement evaluation ([figure 7](../../figures/extension/final/fig7_all_achievements.png) and [figure 8](../../figures/extension/final/fig8_achievement_breakdown.png) of the full version)
+
+Under the standard reward, the 22 achievements form a tech tree (collect wood → place a table → make a wood pickaxe or sword → …), and each gives +1 the first time it is unlocked. Placing a table is one milestone in it: the sooner it is learned, the sooner later achievements can appear. We therefore also look at overall performance across all achievements (all 100 evaluation maps, 3 seeds per method):
+
+| Method | Crafter score, mean of curve 0–250k | Crafter score, end | Collect wood, end | Place table, end | Wood pickaxe / sword, end |
+|---|---|---|---|---|---|
+| PPO | 3.60 ± 0.11 | 4.99 | 80% | 56% | 15% / 6% |
+| DreamerV3-12M (original) | 2.92 ± 0.20 | 3.67 | 84% | 58% | 0% / 0% |
+| 12M + SI | 4.01 ± 0.41 | 5.79 | 82% | 60% | 16% / 14% |
+| **12M + RG-SI** | **4.11 ± 0.29** | **6.22** | **91%** | **72%** | **22% / 20%** |
+| DreamerV3-1M (original) | 1.92 ± 0.11 | 2.38 | 42% | 1% | 0% / 0% |
+| **1M + RG-SI** | 2.98 ± 0.20 | 4.33 | 62% | 33% | 7% / 6% |
+
+*The Crafter score is the official summary score of the Crafter paper (a geometric mean of the 22 achievement success rates), so any achievement at 0 pulls it down markedly. "Mean of curve" averages each seed's score over all checkpoints from 0 to 250k, then gives the mean ± SD over 3 seeds; it reflects both how fast and how well the agent learns. "End" is 240k–250k steps. These numbers include the training maps, so place-table rates are higher than the held-out-only numbers above. Data: [composite_table.md](../../results/analysis/extension/composite_table.md).*
+
+- **The original 12M's tech tree stops at the table.** It places tables about as often as PPO but never makes a wood pickaxe or sword within 250k steps, so its overall score is below PPO's.
+- **With RG-SI, 12M overtakes PPO on overall performance.** Every seed's curve mean (4.04, 4.43, 3.86) is above every original and PPO seed; wood pickaxe and sword reach about 20%. Learning the table earlier leaves more time for what follows.
+- **The gate matters little for the overall score.** SI and RG-SI are close; the gate mainly affects collecting wood and placing tables.
+- **Early learning.** The achievements on which the original 12M lags early are placing a table, placing a sapling, and making a wood pickaxe or sword, all of which consume resources; collecting saplings, waking up, drinking and fighting zombies are not slower than PPO. RG-SI brings the lagging achievements to PPO's level.
+
+### 4.6 Does DreamerV3 learn with fewer steps? ([figure 9 of the full version](../../figures/extension/final/fig9_steps_to_learn.png))
+
+The proposal and the presentation both stated that DreamerV3 should learn with fewer real environment steps. We compare the steps at which each seed's place-table success reaches 20% and 50% at two consecutive checkpoints (data: [steps_to_threshold.md](../../results/analysis/extension/steps_to_threshold.md)):
+
+| Reward | Method | Steps to 20% (per seed) | Steps to 50% (per seed) |
+|---|---|---|---|
+| Sparse (table only) | PPO | 60k / 30k / 40k | 90k / 70k / 90k |
+| Sparse | **DreamerV3-12M** | **30k / 20k / 30k** | **60k / 50k / 40k** |
+| Standard | PPO | 60k / 60k / 30k | 180k / not reached / 240k |
+| Standard | DreamerV3-12M (original) | 70k / 80k / 130k | 220k / 200k / 210k |
+| Standard | **12M + RG-SI** | **40k / 60k / 40k** | **160k / 190k / 190k** |
+
+- **With the sparse reward, DreamerV3-12M is fastest**, needing about half PPO's steps to reach 50%.
+- **With the standard reward, the original starts later than PPO but then catches up fast**; all 3 seeds reach 50% by 220k steps.
+- **With RG-SI it starts as early as PPO and reaches 50% first.**
+- **Explanation.** DreamerV3 saves steps by reusing each real step many times and practising in imagination, which amplifies whatever signal the world model gives. When the world model can predict the target reward (the sparse reward; or drinking under the standard reward, where DreamerV3 reaches 50% at 60k steps and PPO at 160k), it amplifies a correct signal. When the target reward is rare and its cost easy to predict (the table early under the standard reward), it amplifies a wrong one. RG-SI lets the actor learn directly from real successes during that period and restores the advantage.
+- **Limits.** Fewer steps is not less compute: in the main project's T40, in the time DreamerV3-12M trained for 500k steps PPO trained for about 11.18M steps and ended higher. 1M with RG-SI is still slower than PPO.
 
 ## 5. How far the evidence goes
 
-**Verified**
+**Verified (3 seeds)**
 1. **Early in training, the original DreamerV3-12M does avoid placing tables.**
-   - Behaviour: at 20k–60k steps, among episodes that collected wood, only 1% placed a table (3 seeds), below the random policy's ~16%.
+   - Behaviour: at 20k–60k steps, among episodes that collected wood, only 1% placed a table, below the random policy's ~16%.
    - Inside the actor: at real moments right before a table was placed, the actor chooses this action with only 1/70 of the random probability. This was measured on a single run of the original model (R24).
 2. **RG-SI raises 12M's success at 20k–100k steps from 9.3% to 24.0%.** The two intervals do not overlap, and all 3 seeds reach 20% earlier (table 1, figure 3b).
-3. **RG-SI raises 1M's success at 240k–250k steps from 1.7% to 28.7%.** The two intervals do not overlap, and all 3 seeds learn the task (figure 3d).
-4. **The weight g falls as the reward head becomes more accurate, and more slowly for 1M than for 12M** (figure 5c of the full version, seed 0 for each model size).
+3. **12M does not get worse late in training**: 64.0% vs 58.0%, with all 3 seeds at 63%–65%.
+4. **RG-SI raises 1M's success at 240k–250k steps from 1.7% to 28.7%.** The two intervals do not overlap, and all 3 seeds learn the task (figure 3d).
+5. **Overall performance rises**: every seed's Crafter score curve mean for 12M + RG-SI is above every original and PPO seed.
+6. **Self-imitation itself drives the early effect**: fixed-weight SI is as effective as RG-SI early.
+7. **The weight g falls as the reward head becomes more accurate, and more slowly for 1M than for 12M** (figure 5c of the full version).
 
-**Not verified, or based on one seed**
-1. **12M does not get worse late in training.** Only seed 0 can be compared (63% vs 64%).
-2. **Weighting by the reward head's accuracy helps.**
-   - We can only say that it may help. For 12M, the SI and RG-SI intervals overlap (47% [38–57] vs 64% [54–73]), and there is one seed per model size.
-   - For 1M the two results are close.
-3. **The four-step chain in section 4.2.** Figure 4b–d uses one run per method, and the actor measurement imagines only one step ahead.
-4. **The effect extends to other actions that consume resources and whose reward is rare.** We see it only for placing saplings and making wood swords, and only in Crafter.
+**Moderate or weak evidence**
+1. **The gate helps.** For 12M, 2 of 3 SI seeds are lower late in training, but the seeds vary widely; for 1M the difference is small.
+2. **The four-step chain in section 4.2.** Figure 4b–d uses one run per method, and the actor measurement imagines only one step ahead.
+3. **The effect extends to other actions that consume resources and whose reward is rare.** We see it for placing saplings and making wood swords and pickaxes, but only in Crafter.
+4. **Beyond 250k steps.** Not trained to 500k steps.
 
 **Future work and possible applications (speculative, not backed by experiments)**
 - **Better g.** Compute the error separately for each reward type, so that g responds to rare rewards.
-- **More runs.** Train seeds 1 and 2 of 12M with RG-SI to 250k steps, and run the SI comparison with more seeds.
+- **More runs.** More seeds for SI and RG-SI to settle the gate's role; training to 500k steps; repeated mechanism measurements.
 - **Compare with other fixes.** For example, give the reward head more training weight on rare rewards, or replay rare-reward records more often. These change the world model, while RG-SI changes the actor, so they may be complementary.
 - **Possible use cases.** RG-SI may suit tasks where real interaction is expensive, successes are rare, and "what an action costs" is easy to predict while "what it yields" is hard. For example:
   - robotic assembly, where an occasional success should be used immediately;
@@ -249,9 +291,10 @@ All evaluations use the same 50 evaluation maps, one episode per map per checkpo
 
 | Metric | Episodes per seed | Total after pooling |
 |---|---|---|
-| Success, 20k–100k steps | 9 checkpoints (20k, 30k, …, 100k) × 50 = 450 episodes | 3 seeds: 1,350 episodes; SI (one seed): 450 episodes |
-| 20k–60k steps: share of episodes with wood that placed a table | 5 checkpoints × 50 = 250 episodes, counting only those that collected wood | 750 episodes over 3 seeds, of which those with wood: PPO 367, DreamerV3-12M 319, 12M + RG-SI 371, DreamerV3-1M 169, 1M + RG-SI 251; SI (one seed): 12M 109, 1M 64 |
-| Success, 240k–250k steps | 2 checkpoints (240k, 250k) × 50 = 100 episodes | 1M and PPO with 3 seeds: 300 episodes; 12M compares seed 0 only, 100 episodes each |
+| Success, 20k–100k steps | 9 checkpoints (20k, 30k, …, 100k) × 50 = 450 episodes | 3 seeds: 1,350 episodes |
+| 20k–60k steps: share of episodes with wood that placed a table | 5 checkpoints × 50 = 250 episodes, counting only those that collected wood | 750 episodes over 3 seeds, of which those with wood: PPO 367, DreamerV3-12M 319, 12M + SI 358, 12M + RG-SI 371, DreamerV3-1M 169, 1M + SI 235, 1M + RG-SI 251 |
+| Success, 240k–250k steps | 2 checkpoints (240k, 250k) × 50 = 100 episodes | 3 seeds: 300 episodes |
+| Overall measures in section 4.5 | All 100 evaluation maps, 100 episodes per checkpoint | Early: 3 seeds × 9 × 100 = 2,700 episodes; end: 3 × 2 × 100 = 600 episodes |
 | First step with success ≥ 20% at two consecutive checkpoints | Each seed on its own, 50 episodes per checkpoint | Not pooled; listed per seed in the table |
 | Figure 4b: the actor's probability of choosing "place table" | Not counted in episodes: 64 fixed moments from R24's game records at which a table was placed right afterwards, the same moments at every training step | One run each for the original and RG-SI |
 | Figure 4d: the reward head's prediction | Not counted in episodes: 48 fixed real table placements from R24's game records, the same set at every training step | One run each for the original and RG-SI |
@@ -262,12 +305,15 @@ All evaluations use the same 50 evaluation maps, one episode per map per checkpo
 |---|---|---|---|---|
 | [figB0_standard_recap.png](../../figures/extension/brief/figB0_standard_recap.png) (figure 1 here) | All five algorithms of the main project's standard-reward experiment | Motivation | Main | 500k steps, 3 seeds pooled; all lines solid; PPO-LSTM and DQN ran on another machine |
 | [fig2b_dreamerv3_rgsi.png](../../figures/extension/final/fig2b_dreamerv3_rgsi.png) (figure 2 here) | Structure and data paths with RG-SI added | Method | Main | The original counterpart is [fig2a](../../figures/extension/final/fig2a_dreamerv3_original.png), with the same layout |
-| [figB1_main_results.png](../../figures/extension/brief/figB1_main_results.png) (figure 3 here) | 12M early success and 1M end-of-training success, with every seed | Results | Main | 12M + RG-SI has seed 0 only after 150k steps |
+| [figB1_main_results.png](../../figures/extension/brief/figB1_main_results.png) (figure 3 here) | 12M early success and 1M end-of-training success, with every seed | Results | Main | 3 seeds per method |
 | [figB2_mechanism_loop.png](../../figures/extension/brief/figB2_mechanism_loop.png) (figure 4 here) | Behaviour → actor choice probability → successes in the replay buffer → reward-head prediction | Results (mechanism) | Main | (b)–(d) one run per method; the probe imagines one step |
-| [fig5_gate_ablation.png](../../figures/extension/final/fig5_gate_ablation.png) | SI vs RG-SI, and the weight g | Ablation | Main | Seed 0 only; for 12M at the end of training the intervals overlap |
-| [fig4_main_results.png](../../figures/extension/final/fig4_main_results.png) | Success, share of episodes with wood that placed a table, Crafter score | Results or Appendix | Supplementary | 12M + RG-SI has seed 0 only after 150k steps |
+| [fig5_gate_ablation.png](../../figures/extension/final/fig5_gate_ablation.png) | SI vs RG-SI, and the weight g | Ablation | Main | 3 seeds per method; SI varies widely between seeds |
+| [fig7_all_achievements.png](../../figures/extension/final/fig7_all_achievements.png) | All-achievement evaluation: Crafter score, collecting wood, placing a table | Results (overall performance) | Main | All 100 evaluation maps |
+| [fig9_steps_to_learn.png](../../figures/extension/final/fig9_steps_to_learn.png) | Steps each seed needs to reach 20% and 50%, standard vs sparse | Discussion ("learning with fewer steps") | Main | Environment steps only, not compute |
+| [fig4_main_results.png](../../figures/extension/final/fig4_main_results.png) | Success, share of episodes with wood that placed a table, Crafter score | Results or Appendix | Supplementary | 3 seeds per method |
 | [fig3_mechanism.png](../../figures/extension/final/fig3_mechanism.png) | Mechanism diagnostics, including the imagined advantage of placing a table | Appendix | Supplementary | One run per method |
-| [fig6_other_achievements.png](../../figures/extension/final/fig6_other_achievements.png) | Placing saplings, making wood swords, drinking water (control) | Results (supplementary) or Limitations | Supplementary | The drinking control is not clean for 1M; 12M + RG-SI has seed 0 only after 150k steps |
+| [fig6_other_achievements.png](../../figures/extension/final/fig6_other_achievements.png) | Placing saplings, making wood swords, drinking water (control) | Results (supplementary) or Limitations | Supplementary | The drinking control is not clean for 1M |
+| [fig8_achievement_breakdown.png](../../figures/extension/final/fig8_achievement_breakdown.png) | Share of episodes unlocking each achievement, early and at the end of training | Results or Appendix | Supplementary | All 100 evaluation maps |
 | [fig0_recap_base_study.png](../../figures/extension/final/fig0_recap_base_study.png) | Standard vs sparse reward | Motivation or Appendix | Supplementary | All lines solid; 1M has no sparse run |
 | [fig1_problem.png](../../figures/extension/final/fig1_problem.png) | The problem in the first 250k steps, with the sparse comparison | Motivation or Appendix | Supplementary | Partly overlaps with figure 1 |
 
@@ -275,7 +321,9 @@ All evaluations use the same 50 evaluation maps, one episode per map per checkpo
 
 | File | Contents |
 |---|---|
-| [summary_table.md](../../results/analysis/extension/summary_table.md) | Summary table for all methods. 12M + RG-SI's end-of-training value is seed 0 only; the original 12M uses the 3-seed 58.0% |
+| [summary_table.md](../../results/analysis/extension/summary_table.md) | Summary table for all methods, 3 seeds each |
+| [composite_table.md](../../results/analysis/extension/composite_table.md) / [achievement_rates.csv](../../results/analysis/extension/achievement_rates.csv) | All-achievement measures and per-achievement rates (section 4.5) |
+| [steps_to_threshold.md](../../results/analysis/extension/steps_to_threshold.md) | Steps each seed needs to reach 20% and 50%, including the sparse reward (section 4.6) |
 | [per_seed_table.md](../../results/analysis/extension/per_seed_table.md) / [per_seed_table.csv](../../results/analysis/extension/per_seed_table.csv) | Per-seed values, with episode counts in brackets |
 | [ext_curves_table.md](../../results/analysis/extension/ext_curves_table.md) | Curve values at the main steps (old names: V1 = SI, V2 = RG-SI) |
 | [diag_actor_probe.csv](../../results/analysis/extension/diag_actor_probe.csv) | Actor probe data (figure 4b) |
@@ -307,28 +355,32 @@ All evaluations use the same 50 evaluation maps, one episode per map per checkpo
 - The weight g is the reward predictor's mean error, min(|r̂_t − r_t|, 1), over the steps in the batch with an achievement reward (|r_t| > 0.5); g = 1 if there are none. Real experience therefore counts more while the reward predictor is inaccurate and less once it becomes accurate.
 - The world model, critic, and replay sampling are unchanged. Training time rises by ~15%.
 
-**Main results.**
-- **DreamerV3-12M (≈10.5M parameters, 3 seeds):** the table-placement success rate pooled over 20k–100k environment steps rises from 9.3% to 24.0%, matching PPO's 24.8%. Every RG-SI seed exceeds every baseline seed. The first step at which success reaches 20% at two consecutive checkpoints moves from 70k/80k/130k to 40k/60k/40k.
-- **DreamerV3-1M (≈0.7M parameters, 3 seeds):** success pooled over 240k–250k steps rises from 1.7% (per seed 0/1/4%) to 28.7% (29/33/24%). The small model, which previously failed to learn the task, now learns it in every seed.
+**Main results** (3 seeds per method, 250k environment steps).
+- **DreamerV3-12M (≈10.5M parameters):** the table-placement success rate pooled over 20k–100k environment steps rises from 9.3% to 24.0%, matching PPO's 24.8%. Every RG-SI seed exceeds every baseline seed. The first step at which success reaches 20% at two consecutive checkpoints moves from 70k/80k/130k to 40k/60k/40k, and 50% from 220k/200k/210k to 160k/190k/190k. At 240k–250k steps, success is 64.0% vs 58.0% (per seed 64/65/63% vs 63/48/63%), so late training does not suffer.
+- **DreamerV3-1M (≈0.7M parameters):** success pooled over 240k–250k steps rises from 1.7% (per seed 0/1/4%) to 28.7% (29/33/24%). The small model, which previously failed to learn the task, now learns it in every seed.
+- **All 22 achievements (all 100 evaluation maps):** the Crafter score at 240k–250k rises from 3.67 to 6.22 for 12M (PPO 4.99); its mean over the 0–250k curve rises from 2.92 ± 0.20 to 4.11 ± 0.29 (PPO 3.60 ± 0.11), with every RG-SI seed above every baseline and PPO seed. The original 12M never makes a wood pickaxe or sword within 250k steps; with RG-SI both reach about 20%.
+- **Fixed-weight SI vs RG-SI:** SI is as effective early (12M: 23.9% vs 24.0% at 20k–100k), so self-imitation itself removes the early avoidance. At 240k–250k, 12M SI reaches 49.3% vs 64.0% (per seed 47/38/63% vs 64/65/63%), mainly because fewer SI episodes collect wood. The gate likely makes late training more stable, but SI varies widely between seeds.
+- **Learning with fewer steps:** DreamerV3 needs fewer environment steps than model-free methods only when its world model already predicts the target reward. With the target-only (Sparse) reward, DreamerV3-12M reaches 50% at 40k–60k steps vs 70k–90k for PPO. With the standard reward, the original starts later than PPO; with RG-SI it starts as early as PPO and reaches 50% earliest of all standard-reward methods. Fewer steps is not less compute: in the time DreamerV3-12M trains for 500k steps, PPO trains for about 11.2M.
 - **Mechanism (one run per method):** with RG-SI, the actor keeps choosing to place a table (probability ~0.03 vs 0.0008). The replay buffer then holds 4–6× more real placements at 40k–60k steps, and the reward predictor learns the table reward ~20k steps earlier.
 
 **Limitations.**
-- One environment (Crafter) and one target task (placing a table).
-- Late-training comparison for 12M uses seed 0 only (63% vs 64% at 240k–250k steps), because RG-SI seeds 1–2 were trained to 150k steps.
-- The comparison with the fixed-weight version (SI) uses one seed per model size, and the intervals overlap (47% [38–57] vs 64% [54–73]). The weighting may help but is not established.
+- One environment (Crafter) and one target task (placing a table); training stops at 250k steps.
+- 3 seeds per method. Wilson intervals pool episodes and ignore between-seed variance; SI varies widely between seeds, so the gate's benefit is moderately supported.
+- 12M RG-SI seeds 1–2 were trained to 150k and then resumed to 250k from the automatically saved training state; their 0–150k evaluations are identical before and after the resume.
 - The mechanism measurements use one run per method, and the actor probe imagines only one step ahead.
 - g averages over all achievement rewards, so it is dominated by frequent ones (waking up, collecting saplings) and reacts little to rare ones.
 - The loss weight (1) and the reward threshold (0.5) were fixed in advance, not tuned.
 
-**Assets** (relative to `report/extension/`):
+**Assets** (relative to `report/rgsi/`):
 - Recap of the main project's Standard-reward experiment (all algorithms): [`../../figures/extension/brief/figB0_standard_recap.png`](../../figures/extension/brief/figB0_standard_recap.png).
 - Method figure: [`../../figures/extension/final/fig2b_dreamerv3_rgsi.png`](../../figures/extension/final/fig2b_dreamerv3_rgsi.png). The original DreamerV3 counterpart is `fig2a_dreamerv3_original.png` in the same folder.
 - Main results: [`../../figures/extension/brief/figB1_main_results.png`](../../figures/extension/brief/figB1_main_results.png) (per-seed values). A fuller version with the "placed a table after collecting wood" and Crafter-score panels is [`../../figures/extension/final/fig4_main_results.png`](../../figures/extension/final/fig4_main_results.png).
 - Mechanism: [`../../figures/extension/brief/figB2_mechanism_loop.png`](../../figures/extension/brief/figB2_mechanism_loop.png).
 - Fixed-weight SI vs RG-SI (gate ablation): [`../../figures/extension/final/fig5_gate_ablation.png`](../../figures/extension/final/fig5_gate_ablation.png).
-- Line style in all figures: one colour per model; the original DreamerV3 is dashed, + RG-SI is solid, + SI (fixed weight) is dash-dot, and the model-free baselines are solid (PPO grey). The recap figure draws every line solid.
+- All-achievement evaluation: [`../../figures/extension/final/fig7_all_achievements.png`](../../figures/extension/final/fig7_all_achievements.png) and [`../../figures/extension/final/fig8_achievement_breakdown.png`](../../figures/extension/final/fig8_achievement_breakdown.png); table [`../../results/analysis/extension/composite_table.md`](../../results/analysis/extension/composite_table.md).
+- Steps to learn (Standard vs Sparse): [`../../figures/extension/final/fig9_steps_to_learn.png`](../../figures/extension/final/fig9_steps_to_learn.png); table [`../../results/analysis/extension/steps_to_threshold.md`](../../results/analysis/extension/steps_to_threshold.md).
+- Line style in all figures: one colour per model; the original DreamerV3 is dashed, + RG-SI is solid, + SI (fixed weight) is dash-dot, and the model-free baselines are solid (PPO grey). In bar charts the original is hatched and hollow, SI dotted and light, RG-SI filled. The recap figure draws every line solid.
 - Results table for all methods: [`../../results/analysis/extension/summary_table.md`](../../results/analysis/extension/summary_table.md).
-  - Its 12M + RG-SI 240k–250k value is seed 0 only.
-  - Its DreamerV3-12M value at 240k–250k is the 3-seed 58.0%; for a same-seed comparison, use seed 0's 63.0% (Table 1 above).
+  - Every method has 3 seeds.
 - Pseudocode (Algorithm 1): [extension_research_doc_en.md](extension_research_doc_en.md) §2.4 (Chinese: [extension_research_doc.md](extension_research_doc.md)).
 - Per-seed table and diagnostic data: see the list of supplementary results above.

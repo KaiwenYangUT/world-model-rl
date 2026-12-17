@@ -31,7 +31,7 @@ Each aggregate cell is a count out of 72. The rightmost column reports individua
 
 ## What the report can claim
 
-This is evidence that DreamerV3 learned a second partially observed task with a sparse reward under the tested settings. The shared results at `dd3bda3` contain the Dreamer runs. The uniform-random reference, PPO, PPO-LSTM, residual PPO and Dreamer `size1m` outcomes are still absent from the shared remote at that revision. Step 0 is the untrained Dreamer policy. Use matched checkpoints and available paired seeds once the baseline results arrive.
+This is evidence that DreamerV3 learned a second partially observed task with a sparse reward under the tested settings. The shared results at `dd3bda3` contain the Dreamer runs. Commit `8b0fcab` added the uniform-random reference and the PPO, PPO-LSTM and residual PPO runs (R35–R37); the README [DoorKey comparison](../README.md#doorkey-results) scores all methods at matched checkpoints. No DoorKey run of Dreamer `size1m` exists. Step 0 is the untrained Dreamer policy.
 
 Use one DoorKey learning-curve panel in the main text, with the Crafter map-count sweep as supporting material. The most informative DoorKey panel shows key pickup, door unlock and goal success at matched checkpoints. State the three-seed design and describe the fixed held-out layouts in the caption.
 

@@ -1,6 +1,6 @@
 # 扩展研究速览：可靠度门控自模仿（Reliability-Gated Self-Imitation，RG-SI）
 
-> 精简版（2026-12-16）。完整版（设计理由、Algorithm 1、真实代码、全部图表）见 [extension_research_doc.md](extension_research_doc.md)；英文对照版见 [extension_research_doc_brief_en.md](extension_research_doc_brief_en.md)。
+> 精简版（2026-12-17 更新：SI 和 RG-SI 都补齐到 3 个 seed、250k 步，新增全成就综合评估和"用更少步数学会"的分析）。完整版（设计理由、Algorithm 1、真实代码、全部图表）见 [extension_research_doc.md](extension_research_doc.md)；英文对照版见 [extension_research_doc_brief_en.md](extension_research_doc_brief_en.md)。
 > 所有数字来自 [summary_table.md](../../results/analysis/extension/summary_table.md) 和原始评估文件。
 
 ## 0. 先读这里：任务和指标是什么
@@ -14,7 +14,7 @@
 - **方法**：
   - DreamerV3 是一种 model-based 方法：先从真实经验学一个 world model（能预测下一步画面和奖励的神经网络），再让策略网络（actor）在 world model 生成的模拟轨迹上练习（DreamerV3 原文称为 imagination，完整版称为"想象"）。
   - 我们用两个规模：DreamerV3-12M（约 1050 万参数）和 DreamerV3-1M（约 70 万参数）。
-  - PPO 是直接从真实交互学习的 model-free 方法，只作为早期学习速度的背景参照。
+  - PPO 是直接从真实交互学习的 model-free 方法，作为学习速度和综合表现的背景参照。
 - **seed（随机种子）**：同一个方法、同一套配置，只换随机种子，从头独立训练一次，算一个 seed。"3 个 seed"就是独立训练了 3 次，用来看结果是不是碰巧。
 - **评估用的地图**：训练用 50 张地图，评估用另外 50 张固定地图。所有方法、所有 seed、每一次评估都用同样的这 50 张，每张玩 1 局。
 - **"合并"怎么算**：把相关的所有局放在一起，数其中放了工作台的局数，再除以总局数，得到一个比例。例如 DreamerV3-12M 在 20k–100k 步的 9.3%，就是 3 个 seed × 9 次评估 × 50 张地图 = 1350 局中放了工作台的比例。每个 seed 的局数相同，所以这也等于 3 个 seed 各自比例的平均。
@@ -22,7 +22,7 @@
 - 每个数字具体用了多少局，见文末附表。
 - **图的约定**：
   - 同一个模型始终用同一种颜色：DreamerV3-12M 深蓝，DreamerV3-1M 浅蓝；
-  - 原版画虚线，加 RG-SI 画实线，只有自模仿、权重固定为 1 的 SI 画点划线；
+  - 原版画虚线，加 RG-SI 画实线，只有自模仿、权重固定为 1 的 SI 画点划线；柱状图中原版为斜线空心柱，SI 为带点的浅色柱，RG-SI 为实心柱；
   - model-free 方法画实线：PPO 深灰，PPO-LSTM 绿，DQN (3-step) 琥珀色。
   - 例外：图 1 只回顾主项目的各算法、不涉及改进前后的对比，所以全部用实线，每个算法一种颜色。
 - **符号**：沿用 DreamerV3 原文。x_t 观测，a_t 动作，r_t 奖励，s_t = (h_t, z_t) 模型状态，r̂_t 为 reward head 的预测，π_θ 为 actor，v_ψ 为 critic，S 为原版的回报尺度。
@@ -32,9 +32,12 @@
 我们给 DreamerV3 的 actor 加了一个新的训练信号：除了在模拟轨迹上练习，它还直接模仿自己在**真实游戏里**做过、而且结果比预期好的动作。加上之后：
 
 - **DreamerV3-12M**：训练早期（20k–100k 步）在没见过的地图上放出工作台的局数比例，从 **9.3% 提高到 24.0%**，与 PPO 同期的 24.8% 持平。
+- **DreamerV3-12M 训练结束时**（240k–250k 步）：**58.0% → 64.0%**，没有变差；全部 22 个成就的综合分（Crafter score）从 3.67 提高到 6.22，高于 PPO 的 4.99。
 - **DreamerV3-1M**：训练到 240k–250k 步时放出工作台的局数比例，从 **1.7% 提高到 28.7%**。也就是说，原本这个小模型基本学不会放工作台，现在学会了。
 
-两项结果都来自 3 次独立训练（3 个 seed），每一次都有提升。
+所有结果都来自每种方法 3 次独立训练（3 个 seed）。
+
+这也回答了 proposal 中"DreamerV3 能用更少的步数学会"的设想：**前提是 world model 已经能预测目标行为的奖励**。Standard 奖励下这个前提在前约 100k 步不成立，RG-SI 补上了这一段（4.6 节）。
 
 ## 2. 我们观察到的问题
 
@@ -94,7 +97,8 @@
 **对比的方法：**
 - **原版 DreamerV3**：主对照，与新实验在同一台机器上用同一配置运行。
 - **SI**：只有自模仿、权重恒为 1，不随 reward head 的准确程度变化。用来检验"按准确程度调节权重"有没有用。
-- **PPO**：只作为早期学习速度的背景参照，不是要和 RG-SI 比谁更好。
+- **PPO**：作为学习速度和综合表现的背景参照。
+- 所有新实验都训练到 250k 步、3 个 seed。其中 12M + RG-SI 的 seed 1、2 先训练到 150k 步，再用同一配置从自动保存的训练状态续跑到 250k 步；0–150k 步的评估结果续跑前后逐局相同（完整版第 3 节）。
 
 ## 4. 结果
 
@@ -110,21 +114,21 @@
 - **DreamerV3-1M，240k–250k 步**（图 3d）：
   - 原版 3 个 seed 分别为 0%、1%、4%，加 RG-SI 后为 29%、33%、24%。
   - 原版在 250k 步内没有一个 seed 连续两个 checkpoint 达到 20%；加 RG-SI 后 3 个 seed 分别在 140k、110k、180k 步达到。
-- **DreamerV3-12M 训练后期**：加 RG-SI 的 seed 1 和 seed 2 只训练到 150k 步，所以只能比较 seed 0。在 240k–250k 步，原版 seed 0 为 63%，加 RG-SI 为 64%，没有变差。
+- **DreamerV3-12M 训练后期**：240k–250k 步，原版 3 个 seed 为 63%、48%、63%，加 RG-SI 为 64%、65%、63%。合并后为 58.0% 对 64.0%，区间重叠，所以能说的是"没有变差，而且 3 个 seed 很一致"。连续两个 checkpoint 达到 50% 的步数从 220k、200k、210k 提前到 160k、190k、190k。
 
 **表 1：核心指标**
 
 | 方法 | 独立训练次数（seed 数） | 连续两个 checkpoint 达到 20% 的最早步数（各 seed） | 20k–100k 步成功率 | 20k–60k 步、已采到木头的局中放了工作台的比例 | 240k–250k 步成功率 |
 |---|---|---|---|---|---|
 | PPO（背景参照） | 3 | 60k / 60k / 30k | 24.8% [23–27] | 42% | 54.7% [49–60] |
-| DreamerV3-12M（原版） | 3 | 70k / 80k / 130k | 9.3% [8–11] | 1% | 仅 seed 0：63.0% [53–72] |
-| 12M + SI | 1 | 60k | 21.8% [18–26] | 32% | 仅 seed 0：47.0% [38–57] |
-| **12M + RG-SI** | 3 | **40k / 60k / 40k** | **24.0% [22–26]** | **37%** | 仅 seed 0：64.0% [54–73] |
+| DreamerV3-12M（原版） | 3 | 70k / 80k / 130k | 9.3% [8–11] | 1% | 58.0% [52–63] |
+| 12M + SI | 3 | 60k / 60k / 30k | 23.9% [22–26] | 41% | 49.3% [44–55] |
+| **12M + RG-SI** | 3 | **40k / 60k / 40k** | **24.0% [22–26]** | **37%** | **64.0% [58–69]** |
 | DreamerV3-1M（原版） | 3 | 250k 内都未达到 | 2.6% [2–4] | 15% | 1.7% [1–4] |
-| 1M + SI | 1 | 200k | 7.6% [5–10] | 23% | 27.0% [19–36] |
+| 1M + SI | 3 | 200k / 110k / 100k | 9.5% [8–11] | 24% | 24.7% [20–30] |
 | **1M + RG-SI** | 3 | **140k / 110k / 180k** | **12.7% [11–15]** | **33%** | **28.7% [24–34]** |
 
-*12M 的最后一列只比较 seed 0，因为加 RG-SI 只有 seed 0 训练到了 250k 步。原版 12M 三个 seed 合起来是 58.0% [52–63]。表中百分比都是把多个 seed、多次评估的局合在一起算的，每格实际用了多少局见文末附表。*
+*表中百分比都是把 3 个 seed、多次评估的局合在一起算的，每格实际用了多少局见文末附表；逐 seed 数值见 [per_seed_table.md](../../results/analysis/extension/per_seed_table.md)。*
 
 ### 4.2 为什么有效（图 4）
 
@@ -145,40 +149,83 @@
 
 ### 4.3 权重 g 的变化，以及是否需要它（[完整版图 5](../../figures/extension/final/fig5_gate_ablation.png)）
 
-- **DreamerV3-12M**：g 在训练开始时为 0.96，40k 步降到 0.43，240k 步降到 0.21。
+- **DreamerV3-12M**：g 在训练开始时为 0.97，40k 步降到 0.41，240k 步降到 0.21（3 个 seed 的平均，各 seed 几乎重合）。
 - **DreamerV3-1M**：1M 的 reward head 一直不太准，240k 步时 g 仍为 0.43，也就是 1M 始终较多地依赖真实经历。
-- **一个缺陷**：12M 的 g 在 20k 步就降到 0.59，而这时 reward head 对放工作台的预测只有 0.05。原因是 g 是所有成就奖励的平均误差，主要由醒来、采树苗这类常见奖励决定，对放工作台这种少见奖励不敏感。
-- **与权重固定为 1 的 SI 对比（每个模型规模只有 seed 0）**：
-  - 12M 在 240k–250k 步，SI 为 47% [38–57]，RG-SI 为 64% [54–73]，两个区间有重叠。所以只能说门控可能有益。一个可能的解释是：SI 的 agent 采到木头的比例下降（与原版 seed 0 相比，85% → 71%），转而更多地做木镐（16%，原版 seed 0 为 0%），木头被分去做工具。
-  - 1M 在 240k–250k 步，两者接近（SI 27%，RG-SI 29%），但 SI 连续两个 checkpoint 达到 20% 更晚（200k 对 140k）。
+- **一个缺陷**：12M 的 g 在 20k 步就降到约 0.6，而这时 reward head 对放工作台的预测只有 0.05。原因是 g 是所有成就奖励的平均误差，主要由醒来、采树苗这类常见奖励决定，对放工作台这种少见奖励不敏感。
+- **与权重固定为 1 的 SI 对比（每种方法 3 个 seed）**：
+  - **早期两者一样有效**：12M 在 20k–100k 步 SI 为 23.9%，RG-SI 为 24.0%。消除回避的主要是自模仿本身。
+  - **12M 训练结束时 SI 较低**：240k–250k 步 SI 为 49.3% [44–55]，RG-SI 为 64.0% [58–69]；逐 seed 为 47%、38%、63% 对 64%、65%、63%。SI 有 2 个 seed 明显较低，1 个与 RG-SI 相同，seed 之间差别很大，所以这是中等强度的证据：门控在 12M 后期很可能有益，主要让结果更稳定。
+  - **SI 较低的直接原因是采到木头的局变少**（72% 对 RG-SI 88%），采到木头之后放工作台的比例三者接近（约 70%）。
+  - **1M**：RG-SI 早期略好（20k–100k 步 12.7% 对 9.5%，每个 RG-SI seed 都高于每个 SI seed），训练结束时两者接近（28.7% 对 24.7%，区间重叠）。
 
 ### 4.4 其他成就（完整版图 6）
 
 新损失并不专门针对工作台：只要是真实结果好于预期的动作，都会被模仿。完整版图 6 展示了三个成就：
 
 - **放树苗**（place_plant，消耗一棵树苗）：原版 12M 在 20k 步跌到 17%，原版 1M 在 40k 步跌到 10%，与放工作台的下降是同一类现象；加 RG-SI 后没有这个下跌。
-- **做木剑**（make_wood_sword，需要在工作台旁边消耗木头）：加 RG-SI 的 12M 在 150k 步达到 11%（3 个 seed），原版接近 0%。
-- **喝水**（collect_drink，不消耗任何东西，作为对照）：12M 上没有一致的方向（150k 步之前，20k–40k 步略高、60k–150k 步略低）；1M 上加 RG-SI 从约 80k 步起略高。所以"只影响需要消耗资源的动作"这个说法在 1M 上不完全成立。
+- **做木剑**（make_wood_sword，需要在工作台旁边消耗木头）：加 RG-SI 的 12M 在 240k–250k 步达到 20%，原版在 250k 步内接近 0%，PPO 为 6%。
+- **喝水**（collect_drink，不消耗任何东西，作为对照）：12M 上没有一致的方向，训练结束时两者相同（77% 对 78%）；1M 上加 RG-SI 从约 80k 步起略高。所以"只影响需要消耗资源的动作"这个说法在 12M 上成立，在 1M 上不完全成立。
+
+### 4.5 全成就综合评估（[完整版图 7](../../figures/extension/final/fig7_all_achievements.png)、[图 8](../../figures/extension/final/fig8_achievement_breakdown.png)）
+
+Standard 奖励下，22 个成就构成一棵技术树（采木头 → 放工作台 → 做木镐、木剑 → ……），每个成就第一次完成都 +1。放工作台是其中的一个里程碑，越早学会，后面的成就越早有机会出现。所以我们也看全部成就的综合表现（全部 100 张评估地图，每种方法 3 个 seed）：
+
+| 方法 | Crafter score 曲线平均 0–250k | Crafter score 训练结束 | 采木头 训练结束 | 放工作台 训练结束 | 做木镐 / 做木剑 训练结束 |
+|---|---|---|---|---|---|
+| PPO | 3.60 ± 0.11 | 4.99 | 80% | 56% | 15% / 6% |
+| DreamerV3-12M（原版） | 2.92 ± 0.20 | 3.67 | 84% | 58% | 0% / 0% |
+| 12M + SI | 4.01 ± 0.41 | 5.79 | 82% | 60% | 16% / 14% |
+| **12M + RG-SI** | **4.11 ± 0.29** | **6.22** | **91%** | **72%** | **22% / 20%** |
+| DreamerV3-1M（原版） | 1.92 ± 0.11 | 2.38 | 42% | 1% | 0% / 0% |
+| **1M + RG-SI** | 2.98 ± 0.20 | 4.33 | 62% | 33% | 7% / 6% |
+
+*Crafter score 是 Crafter 原论文的官方综合分（22 个成就成功率的几何平均），有成就为 0 时分数会被明显拉低；"曲线平均"是每个 seed 在 0–250k 步所有 checkpoint 上的平均，再取 3 个 seed 的均值 ± 标准差，同时反映学得多快和最终多好。训练结束为 240k–250k 步。这里包含训练地图，所以放工作台的比例高于前文只用 held-out 地图的数字。数据见 [composite_table.md](../../results/analysis/extension/composite_table.md)。*
+
+- **原版 12M 的技术树停在工作台**：放工作台与 PPO 相当，但 250k 步内从没做出木镐和木剑，综合分低于 PPO。
+- **RG-SI 让 12M 的综合表现超过 PPO**：曲线平均每个 seed（4.04、4.43、3.86）都高于原版和 PPO 的每个 seed；做木镐、做木剑约 20%。放工作台提前学会，后面的成就就有更多时间学。
+- **门控对综合分影响不大**：SI 与 RG-SI 接近，门控主要影响采木头和放工作台。
+- **早期学习**：原版 12M 早期落后的成就是放工作台、放树苗、做木镐和木剑，都需要消耗资源；采树苗、醒来、喝水、打僵尸早期并不慢于 PPO。RG-SI 让落后的成就回到 PPO 的水平。
+
+### 4.6 DreamerV3 能否"用更少的步数学会"（[完整版图 9](../../figures/extension/final/fig9_steps_to_learn.png)）
+
+proposal 和 presentation 都提出，DreamerV3 应该能用更少的真实交互步数学会。我们按每个 seed 放工作台成功率连续两个 checkpoint 达到 20% 和 50% 的步数来比较（数据见 [steps_to_threshold.md](../../results/analysis/extension/steps_to_threshold.md)）：
+
+| 奖励 | 方法 | 达到 20%（各 seed） | 达到 50%（各 seed） |
+|---|---|---|---|
+| Sparse（只奖励放工作台） | PPO | 60k / 30k / 40k | 90k / 70k / 90k |
+| Sparse | **DreamerV3-12M** | **30k / 20k / 30k** | **60k / 50k / 40k** |
+| Standard | PPO | 60k / 60k / 30k | 180k / 未达到 / 240k |
+| Standard | DreamerV3-12M（原版） | 70k / 80k / 130k | 220k / 200k / 210k |
+| Standard | **12M + RG-SI** | **40k / 60k / 40k** | **160k / 190k / 190k** |
+
+- **Sparse 下 DreamerV3-12M 最快**，达到 50% 的步数约为 PPO 的一半。
+- **Standard 下原版起步慢于 PPO，但后程快**，3 个 seed 都在 220k 步前达到 50%。
+- **加 RG-SI 后起步与 PPO 相当，达到 50% 最早。**
+- **解释**：DreamerV3 少用步数的来源是反复利用每一步真实经验，在想象中练习；这会放大 world model 给出的信号。world model 能预测目标奖励时（Sparse，或 Standard 下的喝水，DreamerV3 喝水在 60k 步达到 50%，PPO 要 160k 步），放大的是正确信号；目标奖励少见、代价容易预测时（Standard 下早期的工作台），放大的是错误信号。RG-SI 让 actor 在这段时间直接从真实成功经验学习，恢复了这个优势。
+- **限制**：步数少不等于计算时间少。主项目 T40 中，DreamerV3-12M 训练 500k 步的时间里 PPO 能训练约 1118 万步，最终成功率更高。1M 加 RG-SI 后仍慢于 PPO。
 
 ## 5. 证据能支持到哪一步
 
-**已经验证的**
+**已经验证的（3 个 seed）**
 1. **原版 DreamerV3-12M 早期确实在回避放工作台。**
-   - 行为上：20k–60k 步、已采到木头的局中，只有 1% 放了工作台（3 个 seed），低于随机策略的约 16%。
+   - 行为上：20k–60k 步、已采到木头的局中，只有 1% 放了工作台，低于随机策略的约 16%。
    - actor 内部：在真实"马上要放工作台"的时刻，actor 选这个动作的概率只有随机水平的 1/70。这一项只测了原版的一次训练（R24）。
 2. **RG-SI 让 12M 在 20k–100k 步的成功率从 9.3% 提高到 24.0%。** 两个区间不重叠，3 个 seed 都更早达到 20%（表 1、图 3b）。
-3. **RG-SI 让 1M 在 240k–250k 步的成功率从 1.7% 提高到 28.7%。** 两个区间不重叠，3 个 seed 都学会了（图 3d）。
-4. **权重 g 会随 reward head 变准而下降，且 1M 下降得比 12M 慢**（完整版图 5c，每个模型规模 seed 0）。
+3. **12M 训练后期不变差**：64.0% 对 58.0%，3 个 seed 都在 63%–65%。
+4. **RG-SI 让 1M 在 240k–250k 步的成功率从 1.7% 提高到 28.7%。** 两个区间不重叠，3 个 seed 都学会了（图 3d）。
+5. **综合表现提高**：12M 的 Crafter score 曲线平均每个 seed 都高于原版和 PPO 的每个 seed。
+6. **自模仿本身负责早期效果**：权重固定的 SI 早期与 RG-SI 一样有效。
+7. **权重 g 会随 reward head 变准而下降，且 1M 下降得比 12M 慢**（完整版图 5c）。
 
-**还没验证或只有一个 seed 的**
-1. **12M 训练后期不变差。** 只有 seed 0 的对比（63% 对 64%）。
-2. **按 reward head 准确程度调节权重是有益的。** 只能说"可能有益"：12M 的 SI 和 RG-SI 区间重叠（47% [38–57] 对 64% [54–73]），每个模型规模只有 1 个 seed，1M 上两者结果接近。
-3. **4.2 节那四步因果链。** 图 4b–d 每种方法只有一次训练；测 actor 时模拟只往前推了一步。
-4. **对其他"消耗资源、奖励少见"的动作也有效。** 只在放树苗和做木剑上看到，也只在 Crafter 一个环境里测过。
+**证据中等或较弱的**
+1. **门控有益。** 12M 后期 SI 的 3 个 seed 中有 2 个较低，但 seed 之间差别大；1M 上两者差别较小。
+2. **4.2 节那四步因果链。** 图 4b–d 每种方法只有一次训练；测 actor 时模拟只往前推了一步。
+3. **对其他"消耗资源、奖励少见"的动作也有效。** 在放树苗、做木剑、做木镐上看到，但只在 Crafter 一个环境里测过。
+4. **250k 步之后的情况。** 没有训练到 500k 步。
 
 **后续工作与可能的应用（推测，没有实验支持）**
 - **改进 g 的计算**：按奖励种类分别计算误差，让 g 对少见奖励更敏感。
-- **补实验**：把 12M 加 RG-SI 的 seed 1、2 训练到 250k 步；SI 对比多跑几个 seed。
+- **补实验**：SI 与 RG-SI 多跑几个 seed，以确定门控的作用；训练到 500k 步；重复机制测量。
 - **对比其他修法**：例如加大 reward head 对少见奖励的训练权重，或优先回放少见奖励的记录。这些方法改的是 world model，与 RG-SI 改 actor 可能互补。
 - **可能适用的场景**：真实交互代价高、成功很少见、"做这个动作要付出什么"容易预测但"能得到什么"难预测的任务。例如：
   - 机器人装配：偶然的一次成功应立即被利用；
@@ -192,9 +239,10 @@
 
 | 指标 | 每个 seed 用到的局数 | 合并后的总局数 |
 |---|---|---|
-| 20k–100k 步成功率 | 9 次评估（20k、30k、……、100k）× 50 = 450 局 | 3 个 seed：1350 局；只有 1 个 seed 的 SI：450 局 |
-| 20k–60k 步、已采到木头的局中放了工作台的比例 | 5 次评估 × 50 = 250 局，其中只算采到了木头的局 | 3 个 seed 共 750 局，其中采到木头的：PPO 367 局，DreamerV3-12M 319 局，12M + RG-SI 371 局，DreamerV3-1M 169 局，1M + RG-SI 251 局；只有 1 个 seed 的 SI：12M 109 局，1M 64 局 |
-| 240k–250k 步成功率 | 2 次评估（240k、250k）× 50 = 100 局 | 1M 和 PPO 的 3 个 seed：300 局；12M 只比较 seed 0，各 100 局 |
+| 20k–100k 步成功率 | 9 次评估（20k、30k、……、100k）× 50 = 450 局 | 3 个 seed：1350 局 |
+| 20k–60k 步、已采到木头的局中放了工作台的比例 | 5 次评估 × 50 = 250 局，其中只算采到了木头的局 | 3 个 seed 共 750 局，其中采到木头的：PPO 367 局，DreamerV3-12M 319 局，12M + SI 358 局，12M + RG-SI 371 局，DreamerV3-1M 169 局，1M + SI 235 局，1M + RG-SI 251 局 |
+| 240k–250k 步成功率 | 2 次评估（240k、250k）× 50 = 100 局 | 3 个 seed：300 局 |
+| 4.5 节的综合指标 | 全部 100 张评估地图，每次评估 100 局 | 早期 3 个 seed × 9 次 × 100 = 2700 局；训练结束 3 × 2 × 100 = 600 局 |
 | 连续两个 checkpoint 达到 20% 的最早步数 | 每个 seed 单独看，每次评估 50 局 | 不合并，表中逐个列出 |
 | 图 4b：actor 选"放工作台"的概率 | 不按局算：从 R24 的游戏记录中固定挑出 64 个"马上就放了工作台"的时刻，每个训练步数都在这同一组时刻上测 | 原版、RG-SI 各 1 次训练 |
 | 图 4d：reward head 的预测 | 不按局算：从 R24 的游戏记录中固定挑出 48 次真实放工作台，每个训练步数都在这同一组上测 | 原版、RG-SI 各 1 次训练 |
@@ -205,12 +253,15 @@
 |---|---|---|---|---|
 | [figB0_standard_recap.png](../../figures/extension/brief/figB0_standard_recap.png)（本文图 1） | 主项目 Standard 实验的全部 5 种算法 | Motivation | 主图 | 500k 步，3 个 seed 合并；全实线；PPO-LSTM 和 DQN 在另一台机器上运行 |
 | [fig2b_dreamerv3_rgsi.png](../../figures/extension/final/fig2b_dreamerv3_rgsi.png)（本文图 2） | 加入 RG-SI 后的结构与数据路径 | Method | 主图 | 原版对照图为 [fig2a](../../figures/extension/final/fig2a_dreamerv3_original.png)，布局相同 |
-| [figB1_main_results.png](../../figures/extension/brief/figB1_main_results.png)（本文图 3） | 12M 早期、1M 训练结束时的成功率，含每个 seed | Results | 主图 | 12M + RG-SI 在 150k 步之后只有 seed 0 |
+| [figB1_main_results.png](../../figures/extension/brief/figB1_main_results.png)（本文图 3） | 12M 早期、1M 训练结束时的成功率，含每个 seed | Results | 主图 | 每种方法 3 个 seed |
 | [figB2_mechanism_loop.png](../../figures/extension/brief/figB2_mechanism_loop.png)（本文图 4） | 行为 → actor 选择概率 → 回放中的成功次数 → reward head 预测 | Results（机制分析） | 主图 | (b)–(d) 每种方法只有 1 次训练；探针只想象一步 |
-| [fig5_gate_ablation.png](../../figures/extension/final/fig5_gate_ablation.png) | SI 与 RG-SI 的对比，以及权重 g | Ablation | 主图 | 只有 seed 0；12M 训练结束时区间重叠 |
-| [fig4_main_results.png](../../figures/extension/final/fig4_main_results.png) | 成功率、已采到木头后放工作台的比例、Crafter score | Results 或 Appendix | 补充 | 12M + RG-SI 在 150k 步之后只有 seed 0 |
+| [fig5_gate_ablation.png](../../figures/extension/final/fig5_gate_ablation.png) | SI 与 RG-SI 的对比，以及权重 g | Ablation | 主图 | 每种方法 3 个 seed；SI 的 seed 之间差别大 |
+| [fig7_all_achievements.png](../../figures/extension/final/fig7_all_achievements.png) | 全成就综合评估：Crafter score、采木头、放工作台 | Results（综合表现） | 主图 | 全部 100 张评估地图 |
+| [fig9_steps_to_learn.png](../../figures/extension/final/fig9_steps_to_learn.png) | 每个 seed 达到 20% 和 50% 所需的步数，Standard 与 Sparse | Discussion（"用更少的步数学会"） | 主图 | 只比较交互步数，不比较计算时间 |
+| [fig4_main_results.png](../../figures/extension/final/fig4_main_results.png) | 成功率、已采到木头后放工作台的比例、Crafter score | Results 或 Appendix | 补充 | 每种方法 3 个 seed |
 | [fig3_mechanism.png](../../figures/extension/final/fig3_mechanism.png) | 机制诊断，含想象中放工作台优势的面板 | Appendix | 补充 | 每种方法 1 次训练 |
-| [fig6_other_achievements.png](../../figures/extension/final/fig6_other_achievements.png) | 放树苗、做木剑、喝水（对照） | Results（补充）或 Limitations | 补充 | 喝水对照在 1M 上不干净；150k 步之后 12M + RG-SI 只有 seed 0 |
+| [fig6_other_achievements.png](../../figures/extension/final/fig6_other_achievements.png) | 放树苗、做木剑、喝水（对照） | Results（补充）或 Limitations | 补充 | 喝水对照在 1M 上不干净 |
+| [fig8_achievement_breakdown.png](../../figures/extension/final/fig8_achievement_breakdown.png) | 各成就在早期和训练结束时的比例 | Results 或 Appendix | 补充 | 全部 100 张评估地图 |
 | [fig0_recap_base_study.png](../../figures/extension/final/fig0_recap_base_study.png) | Standard 与 Sparse 两种奖励的对比 | Motivation 或 Appendix | 补充 | 全实线；1M 没有 Sparse 实验 |
 | [fig1_problem.png](../../figures/extension/final/fig1_problem.png) | 前 250k 步的问题展示，含 Sparse 对照 | Motivation 或 Appendix | 补充 | 与图 1 部分重叠 |
 
@@ -218,7 +269,9 @@
 
 | 文件 | 内容 |
 |---|---|
-| [summary_table.md](../../results/analysis/extension/summary_table.md) | 全部方法的汇总表（英文）；12M + RG-SI 的训练结束值只有 seed 0，原版 12M 为 3 个 seed 合并的 58.0% |
+| [summary_table.md](../../results/analysis/extension/summary_table.md) | 全部方法的汇总表（英文），每种方法 3 个 seed |
+| [composite_table.md](../../results/analysis/extension/composite_table.md) / [achievement_rates.csv](../../results/analysis/extension/achievement_rates.csv) | 全成就综合指标和各成就的比例（4.5 节） |
+| [steps_to_threshold.md](../../results/analysis/extension/steps_to_threshold.md) | 每个 seed 达到 20% 和 50% 所需的步数，含 Sparse 奖励（4.6 节） |
 | [per_seed_table.md](../../results/analysis/extension/per_seed_table.md) / [per_seed_table.csv](../../results/analysis/extension/per_seed_table.csv) | 逐 seed 数值，括号中给出局数 |
 | [ext_curves_table.md](../../results/analysis/extension/ext_curves_table.md) | 主要步数上的曲线数值（旧名称：V1 = SI，V2 = RG-SI） |
 | [diag_actor_probe.csv](../../results/analysis/extension/diag_actor_probe.csv) | actor 探针数据（图 4b） |
@@ -250,28 +303,32 @@
 - The weight g is the reward predictor's mean error, min(|r̂_t − r_t|, 1), over the steps in the batch with an achievement reward (|r_t| > 0.5); g = 1 if there are none. Real experience therefore counts more while the reward predictor is inaccurate and less once it becomes accurate.
 - The world model, critic, and replay sampling are unchanged. Training time rises by ~15%.
 
-**Main results.**
-- **DreamerV3-12M (≈10.5M parameters, 3 seeds):** the table-placement success rate pooled over 20k–100k environment steps rises from 9.3% to 24.0%, matching PPO's 24.8%. Every RG-SI seed exceeds every baseline seed. The first step at which success reaches 20% at two consecutive checkpoints moves from 70k/80k/130k to 40k/60k/40k.
-- **DreamerV3-1M (≈0.7M parameters, 3 seeds):** success pooled over 240k–250k steps rises from 1.7% (per seed 0/1/4%) to 28.7% (29/33/24%). The small model, which previously failed to learn the task, now learns it in every seed.
+**Main results** (3 seeds per method, 250k environment steps).
+- **DreamerV3-12M (≈10.5M parameters):** the table-placement success rate pooled over 20k–100k environment steps rises from 9.3% to 24.0%, matching PPO's 24.8%. Every RG-SI seed exceeds every baseline seed. The first step at which success reaches 20% at two consecutive checkpoints moves from 70k/80k/130k to 40k/60k/40k, and 50% from 220k/200k/210k to 160k/190k/190k. At 240k–250k steps, success is 64.0% vs 58.0% (per seed 64/65/63% vs 63/48/63%), so late training does not suffer.
+- **DreamerV3-1M (≈0.7M parameters):** success pooled over 240k–250k steps rises from 1.7% (per seed 0/1/4%) to 28.7% (29/33/24%). The small model, which previously failed to learn the task, now learns it in every seed.
+- **All 22 achievements (all 100 evaluation maps):** the Crafter score at 240k–250k rises from 3.67 to 6.22 for 12M (PPO 4.99); its mean over the 0–250k curve rises from 2.92 ± 0.20 to 4.11 ± 0.29 (PPO 3.60 ± 0.11), with every RG-SI seed above every baseline and PPO seed. The original 12M never makes a wood pickaxe or sword within 250k steps; with RG-SI both reach about 20%.
+- **Fixed-weight SI vs RG-SI:** SI is as effective early (12M: 23.9% vs 24.0% at 20k–100k), so self-imitation itself removes the early avoidance. At 240k–250k, 12M SI reaches 49.3% vs 64.0% (per seed 47/38/63% vs 64/65/63%), mainly because fewer SI episodes collect wood. The gate likely makes late training more stable, but SI varies widely between seeds.
+- **Learning with fewer steps:** DreamerV3 needs fewer environment steps than model-free methods only when its world model already predicts the target reward. With the target-only (Sparse) reward, DreamerV3-12M reaches 50% at 40k–60k steps vs 70k–90k for PPO. With the standard reward, the original starts later than PPO; with RG-SI it starts as early as PPO and reaches 50% earliest of all standard-reward methods. Fewer steps is not less compute: in the time DreamerV3-12M trains for 500k steps, PPO trains for about 11.2M.
 - **Mechanism (one run per method):** with RG-SI, the actor keeps choosing to place a table (probability ~0.03 vs 0.0008). The replay buffer then holds 4–6× more real placements at 40k–60k steps, and the reward predictor learns the table reward ~20k steps earlier.
 
 **Limitations.**
-- One environment (Crafter) and one target task (placing a table).
-- Late-training comparison for 12M uses seed 0 only (63% vs 64% at 240k–250k steps), because RG-SI seeds 1–2 were trained to 150k steps.
-- The comparison with the fixed-weight version (SI) uses one seed per model size, and the intervals overlap (47% [38–57] vs 64% [54–73]). The weighting may help but is not established.
+- One environment (Crafter) and one target task (placing a table); training stops at 250k steps.
+- 3 seeds per method. Wilson intervals pool episodes and ignore between-seed variance; SI varies widely between seeds, so the gate's benefit is moderately supported.
+- 12M RG-SI seeds 1–2 were trained to 150k and then resumed to 250k from the automatically saved training state; their 0–150k evaluations are identical before and after the resume.
 - The mechanism measurements use one run per method, and the actor probe imagines only one step ahead.
 - g averages over all achievement rewards, so it is dominated by frequent ones (waking up, collecting saplings) and reacts little to rare ones.
 - The loss weight (1) and the reward threshold (0.5) were fixed in advance, not tuned.
 
-**Assets** (relative to `report/extension/`):
+**Assets** (relative to `report/rgsi/`):
 - Recap of the main project's Standard-reward experiment (all algorithms): [`../../figures/extension/brief/figB0_standard_recap.png`](../../figures/extension/brief/figB0_standard_recap.png).
 - Method figure: [`../../figures/extension/final/fig2b_dreamerv3_rgsi.png`](../../figures/extension/final/fig2b_dreamerv3_rgsi.png). The original DreamerV3 counterpart is `fig2a_dreamerv3_original.png` in the same folder.
 - Main results: [`../../figures/extension/brief/figB1_main_results.png`](../../figures/extension/brief/figB1_main_results.png) (per-seed values). A fuller version with the "placed a table after collecting wood" and Crafter-score panels is [`../../figures/extension/final/fig4_main_results.png`](../../figures/extension/final/fig4_main_results.png).
 - Mechanism: [`../../figures/extension/brief/figB2_mechanism_loop.png`](../../figures/extension/brief/figB2_mechanism_loop.png).
 - Fixed-weight SI vs RG-SI (gate ablation): [`../../figures/extension/final/fig5_gate_ablation.png`](../../figures/extension/final/fig5_gate_ablation.png).
-- Line style in all figures: one colour per model; the original DreamerV3 is dashed, + RG-SI is solid, + SI (fixed weight) is dash-dot, and the model-free baselines are solid (PPO grey). The recap figure draws every line solid.
+- All-achievement evaluation: [`../../figures/extension/final/fig7_all_achievements.png`](../../figures/extension/final/fig7_all_achievements.png) and [`../../figures/extension/final/fig8_achievement_breakdown.png`](../../figures/extension/final/fig8_achievement_breakdown.png); table [`../../results/analysis/extension/composite_table.md`](../../results/analysis/extension/composite_table.md).
+- Steps to learn (Standard vs Sparse): [`../../figures/extension/final/fig9_steps_to_learn.png`](../../figures/extension/final/fig9_steps_to_learn.png); table [`../../results/analysis/extension/steps_to_threshold.md`](../../results/analysis/extension/steps_to_threshold.md).
+- Line style in all figures: one colour per model; the original DreamerV3 is dashed, + RG-SI is solid, + SI (fixed weight) is dash-dot, and the model-free baselines are solid (PPO grey). In bar charts the original is hatched and hollow, SI dotted and light, RG-SI filled. The recap figure draws every line solid.
 - Results table for all methods: [`../../results/analysis/extension/summary_table.md`](../../results/analysis/extension/summary_table.md).
-  - Its 12M + RG-SI 240k–250k value is seed 0 only.
-  - Its DreamerV3-12M value at 240k–250k is the 3-seed 58.0%; for a same-seed comparison, use seed 0's 63.0% (Table 1 above).
+  - Every method has 3 seeds.
 - Pseudocode (Algorithm 1): [extension_research_doc.md](extension_research_doc.md) §2.4; English version: [extension_research_doc_en.md](extension_research_doc_en.md).
 - Per-seed table and diagnostic data: see the list of supplementary results above.

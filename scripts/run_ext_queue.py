@@ -11,10 +11,24 @@ Failure handling: a failed training run with an upstream checkpoint (logdir/ckpt
 with scripts/train_dreamer.py (up to 2 times); off-grid step checkpoints written by a resume are
 removed, and execution.json is marked completed so `--phase evaluate` accepts it. A failure
 before any checkpoint deletes the partial output and restarts the run fresh once.
+
+Extending a finished run to a larger budget (big lane): a job written as
+[CONFIG, SEED, {"extend_from": SHORTER_CONFIG}] continues the run that SHORTER_CONFIG trained
+(same exp/method/seed, so the same runs/ and results/ folders) until CONFIG's run.steps.
+scripts/train_dreamer.py restarts from the last upstream checkpoint in logdir/ckpt, which is
+usually a few thousand steps before the old budget; existing step checkpoints are never
+overwritten, so the old evaluation points stay as they were. The old meta.json and
+execution.json are kept as *_part1.json. Evaluation then runs scripts/eval_dreamer.py on all
+step checkpoints and checks that rows up to the old budget equal the earlier eval_episodes.csv.
+Training-log conversion (dreamer_results.py) is skipped for extended runs: its env-step
+mapping assumes one uninterrupted process, so train_episodes.csv keeps the first part only.
 """
 
 import argparse
+import csv
+import hashlib
 import json
+import pickle
 import shutil
 import subprocess
 import sys
@@ -79,6 +93,89 @@ def run(cmd, tag):
         return subprocess.call(cmd, cwd=ROOT, stdout=f, stderr=subprocess.STDOUT)
 
 
+def file_sha(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def extend_train(cfg_path, seed, prev_cfg, tag):
+    """Continue a finished run from prev_cfg's budget to cfg_path's budget (see module doc)."""
+    cfg, run_dir, res_dir = paths(cfg_path, seed)
+    pcfg, prun, _ = paths(prev_cfg, seed)
+    assert prun == run_dir, (prun, run_dir)
+    state_path = res_dir / "execution.json"
+    state = json.loads(state_path.read_text())
+    if state.get("extension", {}).get("training_status") == "completed":
+        log(f"SKIP {tag}: extension already trained")
+        return True
+    if "extension" not in state:
+        assert state["training_status"] == "completed", state["training_status"]
+        assert state["config_sha256"] == file_sha(ROOT / prev_cfg), "first part used another config"
+        for name in ("meta.json", "execution.json"):
+            part1 = res_dir / name.replace(".json", "_part1.json")
+            if not part1.exists():
+                shutil.copy2(res_dir / name, part1)
+        ckpt = run_dir / "logdir" / "ckpt"
+        restart = pickle.load(open(ckpt / (ckpt / "latest").read_text().strip() / "step.pkl", "rb"))
+        state["extension"] = {
+            "from_config": prev_cfg, "from_config_sha256": state["config_sha256"],
+            "from_budget": int(pcfg["dreamer_flags"]["run.steps"]),
+            "restart_upstream_checkpoint_step": int(restart),
+            "part1_files": ["meta_part1.json", "execution_part1.json"],
+            "training_status": "running", "started": datetime.now().isoformat(timespec="seconds")}
+        state_path.write_text(json.dumps(state, indent=2) + "\n")
+    for attempt in range(3):
+        if attempt:
+            log(f"RESUME {tag} attempt {attempt}")
+            wait_for("big")
+        if run([PY, "scripts/train_dreamer.py", "--config", cfg_path, "--seed", str(seed)], tag) == 0:
+            break
+        log(f"FAIL {tag} extension attempt {attempt}")
+    else:
+        return False
+    grid = int(cfg["ckpt_every_steps"])
+    for p in (run_dir / "ckpt_steps").glob("step_*"):
+        if int(p.name.removeprefix("step_")) % grid:
+            shutil.rmtree(p)  # off-grid save made at the restart step
+    budget = int(cfg["dreamer_flags"]["run.steps"])
+    done = sorted(int(p.name.removeprefix("step_")) for p in (run_dir / "ckpt_steps").glob("step_*")
+                  if (p / "done").is_file())
+    missing = sorted(set(range(0, budget + 1, grid)) - set(done))
+    if missing:
+        raise RuntimeError(f"missing step checkpoints after extension: {missing}")
+    state = json.loads(state_path.read_text())
+    state.update(config=cfg, config_sha256=file_sha(ROOT / cfg_path), training_status="completed",
+                 evaluation_status="not_started", complete_checkpoints=done)
+    state["extension"].update(training_status="completed",
+                              finished=datetime.now().isoformat(timespec="seconds"), attempts=attempt + 1)
+    state_path.write_text(json.dumps(state, indent=2) + "\n")
+    return True
+
+
+def extend_eval(cfg_path, seed, tag):
+    """Shared evaluation of every step checkpoint of an extended run, with a part-1 check."""
+    cfg, run_dir, res_dir = paths(cfg_path, seed)
+    state_path = res_dir / "execution.json"
+    old = res_dir / "eval_episodes.csv"
+    keep = LOGDIR / f"{tag}_eval_episodes_part1.csv"
+    if old.exists() and not keep.exists():
+        shutil.copy2(old, keep)
+    if run([PY, "scripts/eval_dreamer.py", "--config", cfg_path, "--seed", str(seed)], tag + "_eval"):
+        return False
+    budget1 = json.loads(state_path.read_text())["extension"]["from_budget"]
+    def rows(path):
+        return sorted(tuple(r.values()) for r in csv.DictReader(open(path))
+                      if int(r["ckpt_env_steps"]) <= budget1)
+    before, after = rows(keep), rows(old)
+    state = json.loads(state_path.read_text())
+    state["evaluation_status"] = "completed"
+    state["extension"]["part1_eval_check"] = {
+        "episodes_before": len(before), "episodes_after": len(after), "identical": before == after}
+    state_path.write_text(json.dumps(state, indent=2) + "\n")
+    if before != after:
+        log(f"WARN {tag}: re-evaluated part-1 rows differ from the earlier evaluation")
+    return True
+
+
 def mark_completed(cfg, run_dir, res_dir, resumes):
     grid = int(cfg["ckpt_every_steps"])
     for p in (run_dir / "ckpt_steps").glob("step_*"):
@@ -141,13 +238,14 @@ def lane_worker(lane, plan_path, eval_jobs):
         elif not pending:
             log(f"lane {lane}: plan exhausted")
             return
-        cfg_path, seed = pending[0]
+        cfg_path, seed = pending[0][:2]
+        extend = pending[0][2]["extend_from"] if len(pending[0]) > 2 else None
         key = f"{cfg_path}#{seed}"
         done.add(key)
         tag = f"{Path(cfg_path).stem}_s{seed}"
         _, run_dir, res_dir = paths(cfg_path, seed)
         state = res_dir / "execution.json"
-        if lane != "eval" and state.is_file() and json.loads(state.read_text()).get("training_status") == "completed":
+        if lane != "eval" and not extend and state.is_file() and json.loads(state.read_text()).get("training_status") == "completed":
             log(f"SKIP {tag}: training already completed")
             if lane == "big":
                 with LOCK:
@@ -157,9 +255,13 @@ def lane_worker(lane, plan_path, eval_jobs):
         phase = {"big": "train", "small": "all", "eval": "evaluate"}[lane]
         log(f"START {lane} {tag} phase={phase} (gpu free/ram avail MiB: {resources()})")
         t0 = time.time()
-        ok = train(cfg_path, seed, tag, phase) if lane != "eval" else run(
-            [PY, "scripts/run_dreamer_experiment.py", "--config", cfg_path, "--seed", str(seed),
-             "--phase", "evaluate"], tag + "_eval") == 0
+        if extend:
+            tag += "_extend"
+            ok = extend_train(cfg_path, seed, extend, tag) if lane != "eval" else extend_eval(cfg_path, seed, tag)
+        else:
+            ok = train(cfg_path, seed, tag, phase) if lane != "eval" else run(
+                [PY, "scripts/run_dreamer_experiment.py", "--config", cfg_path, "--seed", str(seed),
+                 "--phase", "evaluate"], tag + "_eval") == 0
         log(f"{'DONE' if ok else 'GAVE UP'} {lane} {tag} in {(time.time() - t0) / 3600:.2f} h")
         if ok and lane == "big":
             with LOCK:

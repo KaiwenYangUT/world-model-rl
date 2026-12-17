@@ -133,14 +133,16 @@ Only the idle M2 Max supplies compute-cost benchmarks.
 | R37 | DoorKey PPO residual CNN | native | 100k | 3 | B | [run records](results/analysis/setup_b/t43b_t44_timing.csv) | `doorkey_overnight` | [ppo_residual_cnn](results/doorkey_overnight/ppo_residual_cnn/) |
 | R38 | DoorKey DreamerV3 `size12m`, ratio 128 | native | 100k | 3 | D | [run records](results/doorkey_overnight/dreamerv3_size12m/) | `doorkey_overnight` | [dreamerv3_size12m](results/doorkey_overnight/dreamerv3_size12m/) |
 | R39 | DreamerV3 `size1m`, ratio 128, **+ RG-SI** (T46) | standard | 250k | 3 | C | 1.04–1.06 h (overlapping jobs) | `ext_sil_v2_size1m_250k` | `results/ext_sil_standard_250k/dreamerv3_size1m_r128_sil_v2` |
-| R40 | DreamerV3 `size1m`, ratio 128, **+ SI**, fixed weight g = 1 (T46 gate ablation) | standard | 250k | 1 (seed 0) | C | 1.05 h (overlapping jobs) | `ext_sil_v1_size1m_250k` | `results/ext_sil_standard_250k/dreamerv3_size1m_r128_sil_v1` |
-| R41 | DreamerV3 `size12m`, ratio 128, **+ RG-SI** (T46) | standard | 250k (seed 0), 150k (seeds 1–2) | 3 | C | 3.99 h (seed 0); 1.54–1.89 h (150k) (overlapping jobs) | `ext_sil_v2_size12m_250k` (seed 0), `ext_sil_v2_size12m_150k` (seeds 1–2) | `results/ext_sil_standard_250k/dreamerv3_size12m_r128_sil_v2` |
-| R42 | DreamerV3 `size12m`, ratio 128, **+ SI**, fixed weight g = 1 (T46 gate ablation) | standard | 250k | 1 (seed 0) | C | 2.55 h (overlapping jobs) | `ext_sil_v1_size12m_250k` | `results/ext_sil_standard_250k/dreamerv3_size12m_r128_sil_v1` |
+| R40 | DreamerV3 `size1m`, ratio 128, **+ SI**, fixed weight g = 1 (T46 gate ablation) | standard | 250k | 3 | C | 1.04–1.05 h (overlapping jobs) | `ext_sil_v1_size1m_250k` | `results/ext_sil_standard_250k/dreamerv3_size1m_r128_sil_v1` |
+| R41 | DreamerV3 `size12m`, ratio 128, **+ RG-SI** (T46) | standard | 250k | 3 | C | 3.99 h (seed 0); seeds 1–2: 1.54–1.89 h to 150k + 1.72 / 1.32 h resumed to 250k (overlapping jobs) | `ext_sil_v2_size12m_250k`; seeds 1–2 first ran `ext_sil_v2_size12m_150k` | `results/ext_sil_standard_250k/dreamerv3_size12m_r128_sil_v2` |
+| R42 | DreamerV3 `size12m`, ratio 128, **+ SI**, fixed weight g = 1 (T46 gate ablation) | standard | 250k | 3 | C | 2.55–2.56 h | `ext_sil_v1_size12m_250k` | `results/ext_sil_standard_250k/dreamerv3_size12m_r128_sil_v1` |
 
 Configs are in `configs/<name>.yaml`. R11–R12 and R26–R30 use bf16 and JAX 0.4.33, while R13–R15 use fp32
 and JAX 0.6.2. R14 continues training from R13's checkpoint and replay memory instead of
 starting from scratch ([P7](#p7)). R39–R42 add DreamerV3 patch 2 ([PATCHES.md](third_party/PATCHES.md)) and otherwise
-match R13 (`size12m`) and R15 (`size1m`): fp32, JAX 0.6.2, setup C, batch 16 × 64, replay 100k.
+match R13 (`size12m`) and R15 (`size1m`): fp32, JAX 0.6.2, setup C, batch 16 × 64, replay 100k. R41 seeds 1–2
+resumed from their own last saved state (146,352 and 148,044 steps; weights, optimizer and replay); their 0–150k
+evaluations are identical before and after the resume, and their `train_episodes.csv` covers 0–150k only.
 
 ### Experiment map
 Experiments are grouped by their intended comparison; runs are listed by ID. E5 changes both
@@ -159,7 +161,7 @@ isolated causal effect or compute-efficiency ranking.
 | **E8** How the reward reaches the policy | RQ3 | direct `repval` loss weight 0.3 / 0 | sparse reward, `size1m`, 250k, setup B | R12 vs R26 | T35a done, T35b pending ([P2](#p2)) |
 | **E9** DoorKey | RQ1, second environment | method and PPO encoder | native reward, fixed layouts, 100k | [Random](results/doorkey_overnight/random/seed0/), R35–R38 | done ([P21](#p21)) |
 | **E10** Tree relocation | RQ2 | initial tree locations | same world, policy, slot and sampling stream within pairs | R27, R29 at 490k and 500k | [paired evaluation](#resource-shift) done ([P3](#p3)) |
-| **E11** Real-experience actor loss (RG-SI) | RQ3, RQ1 | extra actor loss on replay: none / SI (fixed weight) / RG-SI (weight from reward-head error) | standard reward, 250k, ratio 128, fp32, setup C, shared eval worlds | `size12m`: R13 vs R41, R42. `size1m`: R15 (first 250k) vs R39, R40. PPO R16 as reference | [done](#rgsi-results); `size12m` RG-SI seeds 1–2 stop at 150k ([P22](#p22)) |
+| **E11** Real-experience actor loss (RG-SI) | RQ3, RQ1 | extra actor loss on replay: none / SI (fixed weight) / RG-SI (weight from reward-head error) | standard reward, 250k, ratio 128, fp32, setup C, shared eval worlds | `size12m`: R13 vs R41, R42. `size1m`: R15 (first 250k) vs R39, R40. PPO R16 as reference | [done](#rgsi-results), 3 seeds each ([P22](#p22)) |
 
 ## Results
 ### Main comparison (standard reward)
@@ -343,36 +345,48 @@ It starts near 1 and falls as the reward head learns, so imagination takes over 
 SI is the same loss with g = 1. World model, critic and data collection are unchanged. Held-out
 worlds, 50 episodes per checkpoint; brackets are 95% Wilson intervals.
 
-| Method | Seeds | First step with ≥20% success at two consecutive checkpoints | Success 20k–100k | Placed a table, among episodes with wood, 20k–60k | Success 240k–250k |
-|---|---|---|---:|---:|---:|
-| PPO (R16, reference) | 3 | 60k / 60k / 30k | 24.8% [23–27] | 42% | 54.7% [49–60] |
-| DreamerV3 `size12m` (R13) | 3 | 70k / 80k / 130k | 9.3% [8–11] | 1% | seed 0: 63% [53–72] |
-| `size12m` + SI (R42) | 1 | 60k | 21.8% [18–26] | 32% | 47% [38–57] |
-| `size12m` + RG-SI (R41) | 3 | 40k / 60k / 40k | 24.0% [22–26] | 37% | seed 0: 64% [54–73] |
-| DreamerV3 `size1m` (R15) | 3 | >250k for all seeds | 2.6% [2–4] | 15% | 1.7% [1–4] |
-| `size1m` + SI (R40) | 1 | 200k | 7.6% [5–10] | 23% | 27% [19–36] |
-| `size1m` + RG-SI (R39) | 3 | 140k / 110k / 180k | 12.7% [11–15] | 33% | 28.7% [24–34] |
+| Method | Seeds | First step with ≥20% / ≥50% success at two consecutive checkpoints | Success 20k–100k | Placed a table, among episodes with wood, 20k–60k | Success 240k–250k | Crafter score, all maps, 240k–250k |
+|---|---|---|---:|---:|---:|---:|
+| PPO (R16, reference) | 3 | 60k / 60k / 30k; 180k / >250k / 240k | 24.8% [23–27] | 42% | 54.7% [49–60] | 4.99 |
+| DreamerV3 `size12m` (R13) | 3 | 70k / 80k / 130k; 220k / 200k / 210k | 9.3% [8–11] | 1% | 58.0% [52–63] | 3.67 |
+| `size12m` + SI (R42) | 3 | 60k / 60k / 30k; 220k / >250k / 180k | 23.9% [22–26] | 41% | 49.3% [44–55] | 5.79 |
+| `size12m` + RG-SI (R41) | 3 | 40k / 60k / 40k; 160k / 190k / 190k | 24.0% [22–26] | 37% | 64.0% [58–69] | 6.22 |
+| DreamerV3 `size1m` (R15) | 3 | >250k for all seeds | 2.6% [2–4] | 15% | 1.7% [1–4] | 2.38 |
+| `size1m` + SI (R40) | 3 | 200k / 110k / 100k; >250k | 9.5% [8–11] | 24% | 24.7% [20–30] | 3.67 |
+| `size1m` + RG-SI (R39) | 3 | 140k / 110k / 180k; >250k | 12.7% [11–15] | 33% | 28.7% [24–34] | 4.33 |
 
 - **`size12m`.** Early success rises in every seed (12.9 / 14.9 / 0.2% → 24.7 / 20.9 / 26.4%) and
-  matches PPO. Only seed 0 reaches 250k; it ends at 64% vs 63% for the original seed 0, so the
-  extra loss did not hurt late performance in that pair. Over all three original seeds the
-  240k–250k value is 58.0%.
+  matches PPO. Late success does not suffer: 64 / 65 / 63% vs 63 / 48 / 63% at 240k–250k, and
+  every seed reaches 50% earlier.
 - **`size1m`.** The original never learns the table within 250k; with RG-SI all three seeds do
   (0 / 1 / 4% → 29 / 33 / 24%).
+- **All 22 achievements.** On all 100 evaluation worlds, `size12m` + RG-SI ends with Crafter score
+  6.22 vs 3.67 for the original and 4.99 for PPO; its mean over the 0–250k score curve is
+  4.11 ± 0.29 vs 2.92 ± 0.20 and 3.60 ± 0.11, every seed above every original and PPO seed. The
+  original never makes a wood pickaxe or sword within 250k; with RG-SI both reach about 20%.
+  [Composite table](results/analysis/extension/composite_table.md)
 - **Mechanism (one run per method).** In the original, the actor's probability of placing a
   table in real states right before a placement is 0.0008, about 1/70 of a random choice among
   17 actions; with RG-SI it is 0.03–0.04. RG-SI's replay buffer holds more real placements
   (34 vs 8 at 40k, 76 vs 13 at 60k), and its reward head learns the +1 earlier (mean prediction
   0.44 vs 0.11 at 80k).
-- **Gate.** In `size12m`, g falls from 0.96 to 0.43 by 40k and to 0.21 by 240k. SI vs RG-SI is
-  one seed: at 240k–250k `size12m` gives 47% vs 64% with overlapping intervals, so the gate
-  may help but this is not established. Training time rises by about 15%.
+- **Gate.** In `size12m`, g falls from 0.97 to 0.41 by 40k and to 0.21 by 240k. SI is as good as
+  RG-SI early (23.9% vs 24.0%), so self-imitation itself removes the avoidance. Late, `size12m`
+  SI ends at 47 / 38 / 63% vs 64 / 65 / 63%, mainly because fewer SI episodes collect wood
+  (72% vs 88%); SI varies widely between seeds, so the gate's benefit is moderately supported.
+  Training time rises by about 15%.
+- **Fewer steps.** DreamerV3 needs fewer environment steps than PPO only when its world model
+  already predicts the target reward: with the Sparse reward `size12m` reaches 50% at
+  40k–60k vs 70k–90k for PPO; with the standard reward the original starts later than PPO,
+  and RG-SI restores an early start. This is steps, not compute ([P5](#p5)).
+  [Steps to 20% / 50%](results/analysis/extension/steps_to_threshold.md)
 
-[Detailed write-up (zh)](report/extension/extension_research_doc.md) · [English](report/extension/extension_research_doc_en.md) ·
-[Brief](report/extension/extension_research_doc_brief_en.md) · [Summary table](results/analysis/extension/summary_table.md) ·
+[Detailed write-up (zh)](report/rgsi/extension_research_doc.md) · [English](report/rgsi/extension_research_doc_en.md) ·
+[Brief](report/rgsi/extension_research_doc_brief_en.md) · [Summary table](results/analysis/extension/summary_table.md) ·
 [Per-seed table](results/analysis/extension/per_seed_table.md) · [Shared evaluations](results/ext_sil_standard_250k/) ·
 [Main results](figures/extension/final/fig4_main_results.png) · [Mechanism](figures/extension/final/fig3_mechanism.png) ·
-[Gate ablation](figures/extension/final/fig5_gate_ablation.png) · [Method diagram](figures/extension/final/fig2b_dreamerv3_rgsi.png) ·
+[Gate ablation](figures/extension/final/fig5_gate_ablation.png) · [All achievements](figures/extension/final/fig7_all_achievements.png) ·
+[Steps to learn](figures/extension/final/fig9_steps_to_learn.png) · [Method diagram](figures/extension/final/fig2b_dreamerv3_rgsi.png) ·
 [Patch](third_party/PATCHES.md)
 
 ### Findings so far
@@ -429,8 +443,12 @@ worlds, 50 episodes per checkpoint; brackets are 95% Wilson intervals.
     from replay memory ([P9](#p9)).
   - Early on, `size12m` rarely places a table even after collecting wood (1% at 20k–60k vs ~16%
     for a random policy). Adding an actor loss on real replay successes, weighted by the reward
-    head's error (RG-SI), raises this to 37% and early success from 9.3% to 24.0%. It also lets
-    `size1m` learn the table (28.7% at 250k) ([P22](#p22)).
+    head's error (RG-SI), raises this to 37% and early success from 9.3% to 24.0%, without
+    lowering late success (64.0% vs 58.0%, 3 seeds). It also lets `size1m` learn the table
+    (28.7% at 250k) and lifts `size12m`'s Crafter score above PPO's (6.22 vs 4.99) ([P22](#p22)).
+  - DreamerV3 learns the table in fewer environment steps than PPO only when its reward head
+    already predicts the table reward (Sparse reward, or Standard with RG-SI); fewer steps is
+    not less compute ([P5](#p5), [P22](#p22)).
 - **Against published work:** our PPO at 1M, scored the way the Crafter paper scores it, gets 86% /
   73% / 40% on collect wood / place table / make wood pickaxe vs. the paper's 83% / 66% / 21%.
 
@@ -518,7 +536,7 @@ choice we made, not something to measure) · **closed** (answered; new runs are 
 | [P19](#p19) | Upstream DreamerV3 dropped its world-model metrics | practical | solved | – |
 | [P20](#p20) | R17–R23 ran on uncommitted code; an edit mid-run broke one evaluation | practical | solved | – |
 | [P21](#p21) | Can the baselines learn DoorKey, and does the encoder matter? | RQ1 | partly solved | T43 (Haozhe), T43b and T44 (Cosmo) done |
-| [P22](#p22) | DreamerV3's actor avoids placing the table early, although real successes are in replay | RQ3, RQ1 | partly solved (RG-SI, E11) | T46 done (Haozhe); `size12m` seeds 1–2 to 250k |
+| [P22](#p22) | DreamerV3's actor avoids placing the table early, although real successes are in replay | RQ3, RQ1 | partly solved (RG-SI, E11) | T46 done (Haozhe), 3 seeds each |
 
 ### Research problems
 <a id="p1"></a>
@@ -693,12 +711,15 @@ choice we made, not something to measure) · **closed** (answered; new runs are 
   imitates actions whose real return beat the critic, weighted by the reward head's current
   error on real reward events (R39, R41); SI uses a fixed weight of 1 (R40, R42). See
   [E11 results](#rgsi-results): `size12m` early success 9.3% → 24.0% (3 seeds), `size1m` final
-  success 1.7% → 28.7% (3 seeds), table placements after wood 1% → 37%.
-- **Status.** The early gap closes at `size12m` and `size1m` learns the table. The mechanism
-  measurements and the SI vs RG-SI comparison are single runs, and `size12m` RG-SI seeds 1–2
-  stop at 150k, so late-training effects rest on seed 0.
-- **Next.** Extend `size12m` RG-SI seeds 1–2 to 250k. Repeat the gate ablation and mechanism
-  probes on more seeds. Test RG-SI under the Sparse reward against R25.
+  success 1.7% → 28.7% (3 seeds), table placements after wood 1% → 37%, `size12m` final
+  success 58.0% → 64.0%, Crafter score 3.67 → 6.22 (PPO 4.99).
+- **Status.** The early gap closes at `size12m` without hurting late success, and `size1m` learns
+  the table (3 seeds each). Fixed-weight SI removes the early avoidance as well; late in training
+  it ends lower at `size12m` in 2 of 3 seeds, so the gate likely helps, with wide seed variance.
+  The mechanism measurements are single runs.
+- **Next.** More seeds for the gate ablation and repeated mechanism probes. A per-reward gate,
+  since g follows frequent rewards. Training beyond 250k. Test RG-SI under the Sparse reward
+  against R25.
 - **New problems.** None yet.
 
 ### Validity problems (could a result be wrong or unfair?)
@@ -1039,7 +1060,7 @@ Machine hours are estimates scaled from measured times.
 | T15 | P9 | Collect unseen-world games with the final `size12m` policy | ~1 h | done: 100 worlds per seed, 3 seeds, 300 episodes |
 | T17 | – | Gameplay MP4s and DreamerV3's imagined vs. real frames | – | done: tools verified on Dreamer and PPO |
 | T41 | P1 | Optional: `size25m`, 250k, 1 seed | ~5 h (guess) | after the scope decision |
-| T46 | P22 | Design and implement RG-SI; SI and RG-SI at `size1m` and `size12m`, 250k | 1.04–3.99 h per seed (overlapping jobs) + shared eval | done (R39–R42); `size12m` seeds 1–2 to 250k open |
+| T46 | P22 | Design and implement RG-SI; SI and RG-SI at `size1m` and `size12m`, 250k | 1.04–3.99 h per seed (overlapping jobs) + shared eval | done (R39–R42, 3 seeds each at 250k) |
 | – | P13 | Move own results to experiment names, English summaries | – | now |
 
 ### Cosmo, setup B (RTX 3070, 8 GB)
@@ -1207,7 +1228,8 @@ git -C third_party/dreamerv3 apply ../patches/dreamerv3-report-wm-horizon.patch 
   ../patches/dreamerv3-sil-actor-branch-agent.patch ../patches/dreamerv3-sil-actor-branch-configs.patch
 for C in ext_sil_v2_size1m_250k ext_sil_v1_size1m_250k ext_sil_v2_size12m_250k ext_sil_v1_size12m_250k; do
   .venv-dreamer-cuda/bin/python scripts/run_dreamer_experiment.py --config configs/$C.yaml --seed 0
-done   # R39 also uses seeds 1-2; R41 seeds 1-2 use ext_sil_v2_size12m_150k
+done   # all four configs use seeds 0-2; R41 seeds 1-2 ran ext_sil_v2_size12m_150k, then
+       # scripts/run_ext_queue.py extended them to 250k (plan entry with "extend_from")
 .venv-sb3/bin/python plots/ext_final_figures.py      # figures/extension/final, results/analysis/extension
 .venv-sb3/bin/python plots/ext_brief_figures.py      # figures/extension/brief
 .venv-sb3/bin/python plots/ext_architecture.py       # method diagrams (fig2a, fig2b)

@@ -82,6 +82,13 @@ label R6 estimates as historical.
 - T37 cost table (one machine), T40 wall-clock-matched PPO (P5, P11).
 ### 4.6 Seed variance · Cosmo · todo
 - T36 per-seed curves and full-run AUC (P10).
+### 4.7 Second environment: MiniGrid DoorKey · Cosmo, Haozhe, Kevin · todo
+- Does the Crafter comparison carry over to a second partially observed, sparse-reward task?
+  E9, P21; R35–R38 (T43, T43b, T44).
+- Setup, method comparison, milestone breakdown and the encoder ablation; state that the methods
+  share an action budget across setups B and D.
+- Sources: README [DoorKey comparison](../README.md#doorkey-results),
+  [doorkey-findings.md](doorkey-findings.md), [figure bank](doorkey-figures/captions.md).
 
 ## 5. RQ2: generalization · Kevin · draft
 - In the Sparse comparison with a fixed 50-map training pool, all four methods score 99–100%
@@ -112,6 +119,13 @@ label R6 estimates as historical.
 - Per-achievement recall (table vs sapling vs wood).
 ### 6.2 How the reward reaches the policy · Cosmo · todo
 - E8 `repval` on/off (T35a, T35b), value check (T28). P2.
+### 6.3 Using real successes while the reward head is wrong: RG-SI · Haozhe · todo
+- Problem (P22), method (DreamerV3 patch 2, `third_party/PATCHES.md`), setup (E11, T46, R39–R42),
+  results, gate ablation, all-achievement evaluation, the fewer-steps question, and limits.
+- Choose one steps-to-threshold definition for the report (§4.4 and the RG-SI write-up differ).
+- Sources: README [E11 results](../README.md#rgsi-results),
+  [RG-SI write-up](rgsi/extension_research_doc_en.md) and [brief](rgsi/extension_research_doc_brief_en.md),
+  `figures/extension/final/`, `results/analysis/extension/`.
 
 ## 7. Discussion · all · todo
 - What the matched comparison says about each family on this task.
@@ -125,5 +139,5 @@ label R6 estimates as historical.
 ## 8. Conclusion · Kevin · todo
 
 ## Appendix · todo
-- Reproduction commands (README, Reproduce), run inventory (R1–R34), patches
+- Reproduction commands (README, Reproduce), run inventory (R1–R42), patches
   (`third_party/PATCHES.md`), full per-achievement tables.

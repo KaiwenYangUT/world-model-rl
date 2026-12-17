@@ -1,14 +1,14 @@
 {
-  "started": "2026-12-16T09:16:03-05:00",
+  "started": "2026-12-17T00:25:34-05:00",
   "command": [
     "/home/haozhe/Desktop/ece1508proj/world-model-rl/venv_dreamer/bin/python",
-    "/home/haozhe/Desktop/ece1508proj/world-model-rl/scripts/eval_dreamer.py",
+    "scripts/eval_dreamer.py",
     "--config",
-    "/home/haozhe/Desktop/ece1508proj/world-model-rl/configs/ext_sil_v2_size12m_150k.yaml",
+    "configs/ext_sil_v2_size12m_250k.yaml",
     "--seed",
     "2"
   ],
-  "config_path": "/home/haozhe/Desktop/ece1508proj/world-model-rl/configs/ext_sil_v2_size12m_150k.yaml",
+  "config_path": "configs/ext_sil_v2_size12m_250k.yaml",
   "config": {
     "exp": "ext_sil_standard_250k",
     "method": "dreamerv3_size12m_r128_sil_v2",
@@ -34,7 +34,7 @@
       ],
       "batch_size": 16,
       "batch_length": 64,
-      "run.steps": 150000,
+      "run.steps": 250000,
       "run.train_ratio": 128,
       "run.envs": 4,
       "run.eval_envs": 2,
@@ -55,7 +55,7 @@
     }
   },
   "git": {
-    "commit": "c89777c26068fd81cca23e8c2f5e52a9edccde3a",
+    "commit": "d59b16b0a274114bf14640fc02df1f83a7656e25",
     "dirty": true
   },
   "hardware": {
@@ -76,20 +76,20 @@
     "jaxlib": "0.6.2"
   },
   "load_avg_start": [
-    0.857421875,
-    0.896484375,
-    0.859375
+    0.89306640625,
+    0.84521484375,
+    0.90869140625
   ],
   "seed": 2,
-  "finished": "2026-12-16T09:24:01-05:00",
-  "wall_clock_s": 478.2,
+  "finished": "2026-12-17T00:37:38-05:00",
+  "wall_clock_s": 723.74,
   "load_avg_end": [
-    2.1767578125,
-    1.87939453125,
-    1.3740234375
+    2.30126953125,
+    2.1533203125,
+    1.65673828125
   ],
-  "n_checkpoints": 16,
-  "eval_wall_clock_s": 415.53,
+  "n_checkpoints": 26,
+  "eval_wall_clock_s": 661.15,
   "eval": {
     "n_episodes": 50,
     "n_envs": 8,

@@ -36,7 +36,7 @@
       ],
       "batch_size": 16,
       "batch_length": 64,
-      "run.steps": 150000,
+      "run.steps": 250000,
       "run.train_ratio": 128,
       "run.envs": 4,
       "run.eval_envs": 2,
@@ -85,7 +85,7 @@
   "launch_id": "5bbd54590c6e463eb6f0f6acdcb94aea",
   "training_status": "completed",
   "evaluation_status": "completed",
-  "config_sha256": "e5a1dba7e85bfe2db85216f6caf82fdf558c0e33ddcbcf3b1f7eef7c184fa121",
+  "config_sha256": "6d217bcc0f9e747a0971f42777a5fe4c60006268cf4366058f61ab37cb004344",
   "source_sha256": {
     "rlproj/__init__.py": "79bcc8dcccfc971e7d68af19e403ee464999641c78da1776b53097d2e6b1f121",
     "rlproj/adapters/__init__.py": "2dc3f8151ecf446b03565d8ca0b6b03cb898bf68ab06d74181809ad33981bd30",
@@ -202,7 +202,36 @@
     120000,
     130000,
     140000,
-    150000
+    150000,
+    160000,
+    170000,
+    180000,
+    190000,
+    200000,
+    210000,
+    220000,
+    230000,
+    240000,
+    250000
   ],
-  "updated_utc": "2026-12-16T14:24:02.350182+00:00"
+  "updated_utc": "2026-12-16T14:24:02.350182+00:00",
+  "extension": {
+    "from_config": "configs/ext_sil_v2_size12m_150k.yaml",
+    "from_config_sha256": "e5a1dba7e85bfe2db85216f6caf82fdf558c0e33ddcbcf3b1f7eef7c184fa121",
+    "from_budget": 150000,
+    "restart_upstream_checkpoint_step": 148044,
+    "part1_files": [
+      "meta_part1.json",
+      "execution_part1.json"
+    ],
+    "training_status": "completed",
+    "started": "2026-12-16T23:03:47",
+    "finished": "2026-12-17T00:23:04",
+    "attempts": 1,
+    "part1_eval_check": {
+      "episodes_before": 1600,
+      "episodes_after": 1600,
+      "identical": true
+    }
+  }
 }

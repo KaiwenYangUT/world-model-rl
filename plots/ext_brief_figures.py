@@ -1,4 +1,4 @@
-"""Figures for the team brief (report/extension/extension_research_doc_brief.md).
+"""Figures for the team brief (report/rgsi/extension_research_doc_brief.md).
 
     venv_baseline/bin/python plots/ext_brief_figures.py
 
@@ -198,8 +198,10 @@ def figB1_main():
     ax.axvspan(20, 100, color=WINDOW, alpha=0.22, lw=0)
     for n in ["PPO", "DreamerV3-12M", "DreamerV3-12M + RG-SI"]:
         line(ax, n, "table")
-    ax.axvline(150, color=BLUE12, ls=(0, (1, 3)), lw=0.9)
-    ax.text(152, 4, "after 150k: RG-SI seed 0 only", fontsize=8, color=BLUE12)
+    total, full, cut = F.coverage("DreamerV3-12M + RG-SI")
+    if 0 < full < total:  # only while some seeds stop before 250k
+        ax.axvline(cut / 1000, color=BLUE12, ls=(0, (1, 3)), lw=0.9)
+        ax.text(cut / 1000 + 2, 4, f"after {cut // 1000}k: RG-SI {full} of {total} seeds", fontsize=8, color=BLUE12)
     ax.set_title("(a) DreamerV3-12M: place-table success")
     seed_panel(axes[0, 1], ["PPO", "DreamerV3-12M", "DreamerV3-12M + RG-SI"], ["PPO", "12M original", "12M + RG-SI"],
                20000, 100000, "(b) 12M, early window 20–100k")

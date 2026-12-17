@@ -1,0 +1,397 @@
+method,window,achievement,success_rate,episodes,seeds
+PPO,20-100k,collect_wood,0.5678,2700,3
+PPO,20-100k,place_table,0.2519,2700,3
+PPO,20-100k,make_wood_pickaxe,0.0604,2700,3
+PPO,20-100k,make_wood_sword,0.0281,2700,3
+PPO,20-100k,collect_sapling,0.9189,2700,3
+PPO,20-100k,place_plant,0.88,2700,3
+PPO,20-100k,eat_plant,0.0004,2700,3
+PPO,20-100k,collect_drink,0.4141,2700,3
+PPO,20-100k,eat_cow,0.0519,2700,3
+PPO,20-100k,defeat_zombie,0.0174,2700,3
+PPO,20-100k,defeat_skeleton,0.0063,2700,3
+PPO,20-100k,wake_up,0.9226,2700,3
+PPO,20-100k,collect_stone,0.0104,2700,3
+PPO,20-100k,place_stone,0.0056,2700,3
+PPO,20-100k,make_stone_pickaxe,0.0,2700,3
+PPO,20-100k,make_stone_sword,0.0004,2700,3
+PPO,20-100k,place_furnace,0.0004,2700,3
+PPO,20-100k,collect_coal,0.0022,2700,3
+PPO,20-100k,collect_iron,0.0,2700,3
+PPO,20-100k,collect_diamond,0.0,2700,3
+PPO,20-100k,make_iron_pickaxe,0.0,2700,3
+PPO,20-100k,make_iron_sword,0.0,2700,3
+PPO,240-250k,collect_wood,0.7983,600,3
+PPO,240-250k,place_table,0.565,600,3
+PPO,240-250k,make_wood_pickaxe,0.1533,600,3
+PPO,240-250k,make_wood_sword,0.0617,600,3
+PPO,240-250k,collect_sapling,0.9417,600,3
+PPO,240-250k,place_plant,0.935,600,3
+PPO,240-250k,eat_plant,0.0,600,3
+PPO,240-250k,collect_drink,0.5583,600,3
+PPO,240-250k,eat_cow,0.1033,600,3
+PPO,240-250k,defeat_zombie,0.04,600,3
+PPO,240-250k,defeat_skeleton,0.01,600,3
+PPO,240-250k,wake_up,0.91,600,3
+PPO,240-250k,collect_stone,0.0483,600,3
+PPO,240-250k,place_stone,0.0183,600,3
+PPO,240-250k,make_stone_pickaxe,0.0,600,3
+PPO,240-250k,make_stone_sword,0.0,600,3
+PPO,240-250k,place_furnace,0.0033,600,3
+PPO,240-250k,collect_coal,0.01,600,3
+PPO,240-250k,collect_iron,0.0,600,3
+PPO,240-250k,collect_diamond,0.0,600,3
+PPO,240-250k,make_iron_pickaxe,0.0,600,3
+PPO,240-250k,make_iron_sword,0.0,600,3
+PPO-LSTM,20-100k,collect_wood,0.5119,2700,3
+PPO-LSTM,20-100k,place_table,0.2233,2700,3
+PPO-LSTM,20-100k,make_wood_pickaxe,0.0259,2700,3
+PPO-LSTM,20-100k,make_wood_sword,0.0267,2700,3
+PPO-LSTM,20-100k,collect_sapling,0.9104,2700,3
+PPO-LSTM,20-100k,place_plant,0.8826,2700,3
+PPO-LSTM,20-100k,eat_plant,0.0007,2700,3
+PPO-LSTM,20-100k,collect_drink,0.2722,2700,3
+PPO-LSTM,20-100k,eat_cow,0.0493,2700,3
+PPO-LSTM,20-100k,defeat_zombie,0.0119,2700,3
+PPO-LSTM,20-100k,defeat_skeleton,0.0022,2700,3
+PPO-LSTM,20-100k,wake_up,0.9356,2700,3
+PPO-LSTM,20-100k,collect_stone,0.0041,2700,3
+PPO-LSTM,20-100k,place_stone,0.0019,2700,3
+PPO-LSTM,20-100k,make_stone_pickaxe,0.0,2700,3
+PPO-LSTM,20-100k,make_stone_sword,0.0004,2700,3
+PPO-LSTM,20-100k,place_furnace,0.0007,2700,3
+PPO-LSTM,20-100k,collect_coal,0.0019,2700,3
+PPO-LSTM,20-100k,collect_iron,0.0,2700,3
+PPO-LSTM,20-100k,collect_diamond,0.0,2700,3
+PPO-LSTM,20-100k,make_iron_pickaxe,0.0,2700,3
+PPO-LSTM,20-100k,make_iron_sword,0.0,2700,3
+PPO-LSTM,240-250k,collect_wood,0.6583,600,3
+PPO-LSTM,240-250k,place_table,0.4267,600,3
+PPO-LSTM,240-250k,make_wood_pickaxe,0.0883,600,3
+PPO-LSTM,240-250k,make_wood_sword,0.03,600,3
+PPO-LSTM,240-250k,collect_sapling,0.9417,600,3
+PPO-LSTM,240-250k,place_plant,0.9117,600,3
+PPO-LSTM,240-250k,eat_plant,0.0,600,3
+PPO-LSTM,240-250k,collect_drink,0.445,600,3
+PPO-LSTM,240-250k,eat_cow,0.0667,600,3
+PPO-LSTM,240-250k,defeat_zombie,0.0533,600,3
+PPO-LSTM,240-250k,defeat_skeleton,0.005,600,3
+PPO-LSTM,240-250k,wake_up,0.935,600,3
+PPO-LSTM,240-250k,collect_stone,0.025,600,3
+PPO-LSTM,240-250k,place_stone,0.0083,600,3
+PPO-LSTM,240-250k,make_stone_pickaxe,0.0,600,3
+PPO-LSTM,240-250k,make_stone_sword,0.0,600,3
+PPO-LSTM,240-250k,place_furnace,0.0,600,3
+PPO-LSTM,240-250k,collect_coal,0.0067,600,3
+PPO-LSTM,240-250k,collect_iron,0.0,600,3
+PPO-LSTM,240-250k,collect_diamond,0.0,600,3
+PPO-LSTM,240-250k,make_iron_pickaxe,0.0,600,3
+PPO-LSTM,240-250k,make_iron_sword,0.0,600,3
+DQN (3-step),20-100k,collect_wood,0.2185,2700,3
+DQN (3-step),20-100k,place_table,0.0089,2700,3
+DQN (3-step),20-100k,make_wood_pickaxe,0.0,2700,3
+DQN (3-step),20-100k,make_wood_sword,0.0,2700,3
+DQN (3-step),20-100k,collect_sapling,0.7437,2700,3
+DQN (3-step),20-100k,place_plant,0.5007,2700,3
+DQN (3-step),20-100k,eat_plant,0.0,2700,3
+DQN (3-step),20-100k,collect_drink,0.197,2700,3
+DQN (3-step),20-100k,eat_cow,0.0596,2700,3
+DQN (3-step),20-100k,defeat_zombie,0.0956,2700,3
+DQN (3-step),20-100k,defeat_skeleton,0.0019,2700,3
+DQN (3-step),20-100k,wake_up,0.7559,2700,3
+DQN (3-step),20-100k,collect_stone,0.0,2700,3
+DQN (3-step),20-100k,place_stone,0.0,2700,3
+DQN (3-step),20-100k,make_stone_pickaxe,0.0,2700,3
+DQN (3-step),20-100k,make_stone_sword,0.0,2700,3
+DQN (3-step),20-100k,place_furnace,0.0,2700,3
+DQN (3-step),20-100k,collect_coal,0.0,2700,3
+DQN (3-step),20-100k,collect_iron,0.0,2700,3
+DQN (3-step),20-100k,collect_diamond,0.0,2700,3
+DQN (3-step),20-100k,make_iron_pickaxe,0.0,2700,3
+DQN (3-step),20-100k,make_iron_sword,0.0,2700,3
+DQN (3-step),240-250k,collect_wood,0.6967,600,3
+DQN (3-step),240-250k,place_table,0.415,600,3
+DQN (3-step),240-250k,make_wood_pickaxe,0.04,600,3
+DQN (3-step),240-250k,make_wood_sword,0.0217,600,3
+DQN (3-step),240-250k,collect_sapling,0.9383,600,3
+DQN (3-step),240-250k,place_plant,0.925,600,3
+DQN (3-step),240-250k,eat_plant,0.0,600,3
+DQN (3-step),240-250k,collect_drink,0.455,600,3
+DQN (3-step),240-250k,eat_cow,0.2417,600,3
+DQN (3-step),240-250k,defeat_zombie,0.1467,600,3
+DQN (3-step),240-250k,defeat_skeleton,0.0033,600,3
+DQN (3-step),240-250k,wake_up,0.95,600,3
+DQN (3-step),240-250k,collect_stone,0.0033,600,3
+DQN (3-step),240-250k,place_stone,0.0,600,3
+DQN (3-step),240-250k,make_stone_pickaxe,0.0,600,3
+DQN (3-step),240-250k,make_stone_sword,0.0,600,3
+DQN (3-step),240-250k,place_furnace,0.0,600,3
+DQN (3-step),240-250k,collect_coal,0.0,600,3
+DQN (3-step),240-250k,collect_iron,0.0,600,3
+DQN (3-step),240-250k,collect_diamond,0.0,600,3
+DQN (3-step),240-250k,make_iron_pickaxe,0.0,600,3
+DQN (3-step),240-250k,make_iron_sword,0.0,600,3
+DreamerV3-12M,20-100k,collect_wood,0.5522,2700,3
+DreamerV3-12M,20-100k,place_table,0.087,2700,3
+DreamerV3-12M,20-100k,make_wood_pickaxe,0.003,2700,3
+DreamerV3-12M,20-100k,make_wood_sword,0.0011,2700,3
+DreamerV3-12M,20-100k,collect_sapling,0.9174,2700,3
+DreamerV3-12M,20-100k,place_plant,0.7778,2700,3
+DreamerV3-12M,20-100k,eat_plant,0.0007,2700,3
+DreamerV3-12M,20-100k,collect_drink,0.4681,2700,3
+DreamerV3-12M,20-100k,eat_cow,0.0715,2700,3
+DreamerV3-12M,20-100k,defeat_zombie,0.0637,2700,3
+DreamerV3-12M,20-100k,defeat_skeleton,0.0048,2700,3
+DreamerV3-12M,20-100k,wake_up,0.92,2700,3
+DreamerV3-12M,20-100k,collect_stone,0.0007,2700,3
+DreamerV3-12M,20-100k,place_stone,0.0,2700,3
+DreamerV3-12M,20-100k,make_stone_pickaxe,0.0,2700,3
+DreamerV3-12M,20-100k,make_stone_sword,0.0,2700,3
+DreamerV3-12M,20-100k,place_furnace,0.0,2700,3
+DreamerV3-12M,20-100k,collect_coal,0.0,2700,3
+DreamerV3-12M,20-100k,collect_iron,0.0,2700,3
+DreamerV3-12M,20-100k,collect_diamond,0.0,2700,3
+DreamerV3-12M,20-100k,make_iron_pickaxe,0.0,2700,3
+DreamerV3-12M,20-100k,make_iron_sword,0.0,2700,3
+DreamerV3-12M,240-250k,collect_wood,0.8417,600,3
+DreamerV3-12M,240-250k,place_table,0.5833,600,3
+DreamerV3-12M,240-250k,make_wood_pickaxe,0.005,600,3
+DreamerV3-12M,240-250k,make_wood_sword,0.005,600,3
+DreamerV3-12M,240-250k,collect_sapling,0.9083,600,3
+DreamerV3-12M,240-250k,place_plant,0.9,600,3
+DreamerV3-12M,240-250k,eat_plant,0.0,600,3
+DreamerV3-12M,240-250k,collect_drink,0.7583,600,3
+DreamerV3-12M,240-250k,eat_cow,0.11,600,3
+DreamerV3-12M,240-250k,defeat_zombie,0.2967,600,3
+DreamerV3-12M,240-250k,defeat_skeleton,0.0083,600,3
+DreamerV3-12M,240-250k,wake_up,0.9133,600,3
+DreamerV3-12M,240-250k,collect_stone,0.0017,600,3
+DreamerV3-12M,240-250k,place_stone,0.0,600,3
+DreamerV3-12M,240-250k,make_stone_pickaxe,0.0,600,3
+DreamerV3-12M,240-250k,make_stone_sword,0.0,600,3
+DreamerV3-12M,240-250k,place_furnace,0.0,600,3
+DreamerV3-12M,240-250k,collect_coal,0.0,600,3
+DreamerV3-12M,240-250k,collect_iron,0.0,600,3
+DreamerV3-12M,240-250k,collect_diamond,0.0,600,3
+DreamerV3-12M,240-250k,make_iron_pickaxe,0.0,600,3
+DreamerV3-12M,240-250k,make_iron_sword,0.0,600,3
+DreamerV3-12M + SI,20-100k,collect_wood,0.5737,2700,3
+DreamerV3-12M + SI,20-100k,place_table,0.2581,2700,3
+DreamerV3-12M + SI,20-100k,make_wood_pickaxe,0.0396,2700,3
+DreamerV3-12M + SI,20-100k,make_wood_sword,0.0367,2700,3
+DreamerV3-12M + SI,20-100k,collect_sapling,0.9496,2700,3
+DreamerV3-12M + SI,20-100k,place_plant,0.9144,2700,3
+DreamerV3-12M + SI,20-100k,eat_plant,0.0004,2700,3
+DreamerV3-12M + SI,20-100k,collect_drink,0.4289,2700,3
+DreamerV3-12M + SI,20-100k,eat_cow,0.0785,2700,3
+DreamerV3-12M + SI,20-100k,defeat_zombie,0.08,2700,3
+DreamerV3-12M + SI,20-100k,defeat_skeleton,0.0033,2700,3
+DreamerV3-12M + SI,20-100k,wake_up,0.923,2700,3
+DreamerV3-12M + SI,20-100k,collect_stone,0.003,2700,3
+DreamerV3-12M + SI,20-100k,place_stone,0.0011,2700,3
+DreamerV3-12M + SI,20-100k,make_stone_pickaxe,0.0,2700,3
+DreamerV3-12M + SI,20-100k,make_stone_sword,0.0004,2700,3
+DreamerV3-12M + SI,20-100k,place_furnace,0.0004,2700,3
+DreamerV3-12M + SI,20-100k,collect_coal,0.0007,2700,3
+DreamerV3-12M + SI,20-100k,collect_iron,0.0,2700,3
+DreamerV3-12M + SI,20-100k,collect_diamond,0.0,2700,3
+DreamerV3-12M + SI,20-100k,make_iron_pickaxe,0.0,2700,3
+DreamerV3-12M + SI,20-100k,make_iron_sword,0.0,2700,3
+DreamerV3-12M + SI,240-250k,collect_wood,0.815,600,3
+DreamerV3-12M + SI,240-250k,place_table,0.6033,600,3
+DreamerV3-12M + SI,240-250k,make_wood_pickaxe,0.1583,600,3
+DreamerV3-12M + SI,240-250k,make_wood_sword,0.1433,600,3
+DreamerV3-12M + SI,240-250k,collect_sapling,0.9833,600,3
+DreamerV3-12M + SI,240-250k,place_plant,0.9667,600,3
+DreamerV3-12M + SI,240-250k,eat_plant,0.0,600,3
+DreamerV3-12M + SI,240-250k,collect_drink,0.635,600,3
+DreamerV3-12M + SI,240-250k,eat_cow,0.12,600,3
+DreamerV3-12M + SI,240-250k,defeat_zombie,0.2833,600,3
+DreamerV3-12M + SI,240-250k,defeat_skeleton,0.0117,600,3
+DreamerV3-12M + SI,240-250k,wake_up,0.9383,600,3
+DreamerV3-12M + SI,240-250k,collect_stone,0.0367,600,3
+DreamerV3-12M + SI,240-250k,place_stone,0.015,600,3
+DreamerV3-12M + SI,240-250k,make_stone_pickaxe,0.0,600,3
+DreamerV3-12M + SI,240-250k,make_stone_sword,0.0,600,3
+DreamerV3-12M + SI,240-250k,place_furnace,0.0,600,3
+DreamerV3-12M + SI,240-250k,collect_coal,0.0167,600,3
+DreamerV3-12M + SI,240-250k,collect_iron,0.0,600,3
+DreamerV3-12M + SI,240-250k,collect_diamond,0.0,600,3
+DreamerV3-12M + SI,240-250k,make_iron_pickaxe,0.0,600,3
+DreamerV3-12M + SI,240-250k,make_iron_sword,0.0,600,3
+DreamerV3-12M + RG-SI,20-100k,collect_wood,0.5848,2700,3
+DreamerV3-12M + RG-SI,20-100k,place_table,0.2744,2700,3
+DreamerV3-12M + RG-SI,20-100k,make_wood_pickaxe,0.0263,2700,3
+DreamerV3-12M + RG-SI,20-100k,make_wood_sword,0.0389,2700,3
+DreamerV3-12M + RG-SI,20-100k,collect_sapling,0.9426,2700,3
+DreamerV3-12M + RG-SI,20-100k,place_plant,0.917,2700,3
+DreamerV3-12M + RG-SI,20-100k,eat_plant,0.0007,2700,3
+DreamerV3-12M + RG-SI,20-100k,collect_drink,0.4856,2700,3
+DreamerV3-12M + RG-SI,20-100k,eat_cow,0.0819,2700,3
+DreamerV3-12M + RG-SI,20-100k,defeat_zombie,0.0667,2700,3
+DreamerV3-12M + RG-SI,20-100k,defeat_skeleton,0.0048,2700,3
+DreamerV3-12M + RG-SI,20-100k,wake_up,0.9285,2700,3
+DreamerV3-12M + RG-SI,20-100k,collect_stone,0.0052,2700,3
+DreamerV3-12M + RG-SI,20-100k,place_stone,0.0022,2700,3
+DreamerV3-12M + RG-SI,20-100k,make_stone_pickaxe,0.0,2700,3
+DreamerV3-12M + RG-SI,20-100k,make_stone_sword,0.0,2700,3
+DreamerV3-12M + RG-SI,20-100k,place_furnace,0.0,2700,3
+DreamerV3-12M + RG-SI,20-100k,collect_coal,0.0022,2700,3
+DreamerV3-12M + RG-SI,20-100k,collect_iron,0.0,2700,3
+DreamerV3-12M + RG-SI,20-100k,collect_diamond,0.0,2700,3
+DreamerV3-12M + RG-SI,20-100k,make_iron_pickaxe,0.0,2700,3
+DreamerV3-12M + RG-SI,20-100k,make_iron_sword,0.0,2700,3
+DreamerV3-12M + RG-SI,240-250k,collect_wood,0.91,600,3
+DreamerV3-12M + RG-SI,240-250k,place_table,0.7183,600,3
+DreamerV3-12M + RG-SI,240-250k,make_wood_pickaxe,0.2183,600,3
+DreamerV3-12M + RG-SI,240-250k,make_wood_sword,0.2017,600,3
+DreamerV3-12M + RG-SI,240-250k,collect_sapling,0.97,600,3
+DreamerV3-12M + RG-SI,240-250k,place_plant,0.9267,600,3
+DreamerV3-12M + RG-SI,240-250k,eat_plant,0.0,600,3
+DreamerV3-12M + RG-SI,240-250k,collect_drink,0.7717,600,3
+DreamerV3-12M + RG-SI,240-250k,eat_cow,0.125,600,3
+DreamerV3-12M + RG-SI,240-250k,defeat_zombie,0.2733,600,3
+DreamerV3-12M + RG-SI,240-250k,defeat_skeleton,0.0033,600,3
+DreamerV3-12M + RG-SI,240-250k,wake_up,0.945,600,3
+DreamerV3-12M + RG-SI,240-250k,collect_stone,0.0667,600,3
+DreamerV3-12M + RG-SI,240-250k,place_stone,0.0233,600,3
+DreamerV3-12M + RG-SI,240-250k,make_stone_pickaxe,0.0,600,3
+DreamerV3-12M + RG-SI,240-250k,make_stone_sword,0.0,600,3
+DreamerV3-12M + RG-SI,240-250k,place_furnace,0.0,600,3
+DreamerV3-12M + RG-SI,240-250k,collect_coal,0.0167,600,3
+DreamerV3-12M + RG-SI,240-250k,collect_iron,0.0,600,3
+DreamerV3-12M + RG-SI,240-250k,collect_diamond,0.0,600,3
+DreamerV3-12M + RG-SI,240-250k,make_iron_pickaxe,0.0,600,3
+DreamerV3-12M + RG-SI,240-250k,make_iron_sword,0.0,600,3
+DreamerV3-1M,20-100k,collect_wood,0.2989,2700,3
+DreamerV3-1M,20-100k,place_table,0.0293,2700,3
+DreamerV3-1M,20-100k,make_wood_pickaxe,0.0011,2700,3
+DreamerV3-1M,20-100k,make_wood_sword,0.0015,2700,3
+DreamerV3-1M,20-100k,collect_sapling,0.6737,2700,3
+DreamerV3-1M,20-100k,place_plant,0.3644,2700,3
+DreamerV3-1M,20-100k,eat_plant,0.0,2700,3
+DreamerV3-1M,20-100k,collect_drink,0.2263,2700,3
+DreamerV3-1M,20-100k,eat_cow,0.0444,2700,3
+DreamerV3-1M,20-100k,defeat_zombie,0.0607,2700,3
+DreamerV3-1M,20-100k,defeat_skeleton,0.0007,2700,3
+DreamerV3-1M,20-100k,wake_up,0.8759,2700,3
+DreamerV3-1M,20-100k,collect_stone,0.0,2700,3
+DreamerV3-1M,20-100k,place_stone,0.0,2700,3
+DreamerV3-1M,20-100k,make_stone_pickaxe,0.0,2700,3
+DreamerV3-1M,20-100k,make_stone_sword,0.0,2700,3
+DreamerV3-1M,20-100k,place_furnace,0.0,2700,3
+DreamerV3-1M,20-100k,collect_coal,0.0,2700,3
+DreamerV3-1M,20-100k,collect_iron,0.0,2700,3
+DreamerV3-1M,20-100k,collect_diamond,0.0,2700,3
+DreamerV3-1M,20-100k,make_iron_pickaxe,0.0,2700,3
+DreamerV3-1M,20-100k,make_iron_sword,0.0,2700,3
+DreamerV3-1M,240-250k,collect_wood,0.4167,600,3
+DreamerV3-1M,240-250k,place_table,0.01,600,3
+DreamerV3-1M,240-250k,make_wood_pickaxe,0.0017,600,3
+DreamerV3-1M,240-250k,make_wood_sword,0.0033,600,3
+DreamerV3-1M,240-250k,collect_sapling,0.9567,600,3
+DreamerV3-1M,240-250k,place_plant,0.8283,600,3
+DreamerV3-1M,240-250k,eat_plant,0.0,600,3
+DreamerV3-1M,240-250k,collect_drink,0.4967,600,3
+DreamerV3-1M,240-250k,eat_cow,0.0733,600,3
+DreamerV3-1M,240-250k,defeat_zombie,0.0433,600,3
+DreamerV3-1M,240-250k,defeat_skeleton,0.0083,600,3
+DreamerV3-1M,240-250k,wake_up,0.97,600,3
+DreamerV3-1M,240-250k,collect_stone,0.0,600,3
+DreamerV3-1M,240-250k,place_stone,0.0,600,3
+DreamerV3-1M,240-250k,make_stone_pickaxe,0.0,600,3
+DreamerV3-1M,240-250k,make_stone_sword,0.0,600,3
+DreamerV3-1M,240-250k,place_furnace,0.0,600,3
+DreamerV3-1M,240-250k,collect_coal,0.0,600,3
+DreamerV3-1M,240-250k,collect_iron,0.0,600,3
+DreamerV3-1M,240-250k,collect_diamond,0.0,600,3
+DreamerV3-1M,240-250k,make_iron_pickaxe,0.0,600,3
+DreamerV3-1M,240-250k,make_iron_sword,0.0,600,3
+DreamerV3-1M + SI,20-100k,collect_wood,0.3607,2700,3
+DreamerV3-1M + SI,20-100k,place_table,0.1041,2700,3
+DreamerV3-1M + SI,20-100k,make_wood_pickaxe,0.0096,2700,3
+DreamerV3-1M + SI,20-100k,make_wood_sword,0.0111,2700,3
+DreamerV3-1M + SI,20-100k,collect_sapling,0.8767,2700,3
+DreamerV3-1M + SI,20-100k,place_plant,0.8419,2700,3
+DreamerV3-1M + SI,20-100k,eat_plant,0.0004,2700,3
+DreamerV3-1M + SI,20-100k,collect_drink,0.1919,2700,3
+DreamerV3-1M + SI,20-100k,eat_cow,0.027,2700,3
+DreamerV3-1M + SI,20-100k,defeat_zombie,0.0181,2700,3
+DreamerV3-1M + SI,20-100k,defeat_skeleton,0.0011,2700,3
+DreamerV3-1M + SI,20-100k,wake_up,0.9519,2700,3
+DreamerV3-1M + SI,20-100k,collect_stone,0.0004,2700,3
+DreamerV3-1M + SI,20-100k,place_stone,0.0,2700,3
+DreamerV3-1M + SI,20-100k,make_stone_pickaxe,0.0,2700,3
+DreamerV3-1M + SI,20-100k,make_stone_sword,0.0,2700,3
+DreamerV3-1M + SI,20-100k,place_furnace,0.0,2700,3
+DreamerV3-1M + SI,20-100k,collect_coal,0.0,2700,3
+DreamerV3-1M + SI,20-100k,collect_iron,0.0,2700,3
+DreamerV3-1M + SI,20-100k,collect_diamond,0.0,2700,3
+DreamerV3-1M + SI,20-100k,make_iron_pickaxe,0.0,2700,3
+DreamerV3-1M + SI,20-100k,make_iron_sword,0.0,2700,3
+DreamerV3-1M + SI,240-250k,collect_wood,0.555,600,3
+DreamerV3-1M + SI,240-250k,place_table,0.2767,600,3
+DreamerV3-1M + SI,240-250k,make_wood_pickaxe,0.0483,600,3
+DreamerV3-1M + SI,240-250k,make_wood_sword,0.0467,600,3
+DreamerV3-1M + SI,240-250k,collect_sapling,0.9467,600,3
+DreamerV3-1M + SI,240-250k,place_plant,0.9167,600,3
+DreamerV3-1M + SI,240-250k,eat_plant,0.0,600,3
+DreamerV3-1M + SI,240-250k,collect_drink,0.5533,600,3
+DreamerV3-1M + SI,240-250k,eat_cow,0.0733,600,3
+DreamerV3-1M + SI,240-250k,defeat_zombie,0.0717,600,3
+DreamerV3-1M + SI,240-250k,defeat_skeleton,0.0033,600,3
+DreamerV3-1M + SI,240-250k,wake_up,0.9467,600,3
+DreamerV3-1M + SI,240-250k,collect_stone,0.005,600,3
+DreamerV3-1M + SI,240-250k,place_stone,0.005,600,3
+DreamerV3-1M + SI,240-250k,make_stone_pickaxe,0.0,600,3
+DreamerV3-1M + SI,240-250k,make_stone_sword,0.0,600,3
+DreamerV3-1M + SI,240-250k,place_furnace,0.0,600,3
+DreamerV3-1M + SI,240-250k,collect_coal,0.0,600,3
+DreamerV3-1M + SI,240-250k,collect_iron,0.0,600,3
+DreamerV3-1M + SI,240-250k,collect_diamond,0.0,600,3
+DreamerV3-1M + SI,240-250k,make_iron_pickaxe,0.0,600,3
+DreamerV3-1M + SI,240-250k,make_iron_sword,0.0,600,3
+DreamerV3-1M + RG-SI,20-100k,collect_wood,0.3896,2700,3
+DreamerV3-1M + RG-SI,20-100k,place_table,0.1226,2700,3
+DreamerV3-1M + RG-SI,20-100k,make_wood_pickaxe,0.0156,2700,3
+DreamerV3-1M + RG-SI,20-100k,make_wood_sword,0.0122,2700,3
+DreamerV3-1M + RG-SI,20-100k,collect_sapling,0.8674,2700,3
+DreamerV3-1M + RG-SI,20-100k,place_plant,0.8289,2700,3
+DreamerV3-1M + RG-SI,20-100k,eat_plant,0.0007,2700,3
+DreamerV3-1M + RG-SI,20-100k,collect_drink,0.2626,2700,3
+DreamerV3-1M + RG-SI,20-100k,eat_cow,0.0237,2700,3
+DreamerV3-1M + RG-SI,20-100k,defeat_zombie,0.013,2700,3
+DreamerV3-1M + RG-SI,20-100k,defeat_skeleton,0.0004,2700,3
+DreamerV3-1M + RG-SI,20-100k,wake_up,0.9422,2700,3
+DreamerV3-1M + RG-SI,20-100k,collect_stone,0.0015,2700,3
+DreamerV3-1M + RG-SI,20-100k,place_stone,0.0007,2700,3
+DreamerV3-1M + RG-SI,20-100k,make_stone_pickaxe,0.0,2700,3
+DreamerV3-1M + RG-SI,20-100k,make_stone_sword,0.0,2700,3
+DreamerV3-1M + RG-SI,20-100k,place_furnace,0.0,2700,3
+DreamerV3-1M + RG-SI,20-100k,collect_coal,0.0004,2700,3
+DreamerV3-1M + RG-SI,20-100k,collect_iron,0.0,2700,3
+DreamerV3-1M + RG-SI,20-100k,collect_diamond,0.0,2700,3
+DreamerV3-1M + RG-SI,20-100k,make_iron_pickaxe,0.0,2700,3
+DreamerV3-1M + RG-SI,20-100k,make_iron_sword,0.0,2700,3
+DreamerV3-1M + RG-SI,240-250k,collect_wood,0.615,600,3
+DreamerV3-1M + RG-SI,240-250k,place_table,0.3283,600,3
+DreamerV3-1M + RG-SI,240-250k,make_wood_pickaxe,0.0667,600,3
+DreamerV3-1M + RG-SI,240-250k,make_wood_sword,0.0583,600,3
+DreamerV3-1M + RG-SI,240-250k,collect_sapling,0.9483,600,3
+DreamerV3-1M + RG-SI,240-250k,place_plant,0.9267,600,3
+DreamerV3-1M + RG-SI,240-250k,eat_plant,0.0017,600,3
+DreamerV3-1M + RG-SI,240-250k,collect_drink,0.5717,600,3
+DreamerV3-1M + RG-SI,240-250k,eat_cow,0.0817,600,3
+DreamerV3-1M + RG-SI,240-250k,defeat_zombie,0.0867,600,3
+DreamerV3-1M + RG-SI,240-250k,defeat_skeleton,0.005,600,3
+DreamerV3-1M + RG-SI,240-250k,wake_up,0.9483,600,3
+DreamerV3-1M + RG-SI,240-250k,collect_stone,0.0167,600,3
+DreamerV3-1M + RG-SI,240-250k,place_stone,0.0133,600,3
+DreamerV3-1M + RG-SI,240-250k,make_stone_pickaxe,0.0033,600,3
+DreamerV3-1M + RG-SI,240-250k,make_stone_sword,0.0017,600,3
+DreamerV3-1M + RG-SI,240-250k,place_furnace,0.0,600,3
+DreamerV3-1M + RG-SI,240-250k,collect_coal,0.0017,600,3
+DreamerV3-1M + RG-SI,240-250k,collect_iron,0.0,600,3
+DreamerV3-1M + RG-SI,240-250k,collect_diamond,0.0,600,3
+DreamerV3-1M + RG-SI,240-250k,make_iron_pickaxe,0.0,600,3
+DreamerV3-1M + RG-SI,240-250k,make_iron_sword,0.0,600,3
