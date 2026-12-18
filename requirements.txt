@@ -1,0 +1,7 @@
+# Python 3.11. CPU figure reproduction and Stable-Baselines3 experiments.
+-r requirements-sb3.lock
+minigrid==3.2.0
+pygame-ce==2.5.8
+
+# DreamerV3 uses a separate environment. See requirements-dreamer.lock
+# and requirements-dreamer-nvidia.lock for the CPU and NVIDIA setups.

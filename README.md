@@ -5,7 +5,8 @@ MiniGrid DoorKey. We compare DreamerV3 with DQN, PPO, and PPO-LSTM and test
 reliability-gated self-imitation (RG-SI), an actor update that learns from
 positive-advantage actions in real replay.
 
-**[Read the report (PDF)](report/final-report.pdf)** · [Results](#results) ·
+**[Read the report (PDF)](report/final-report.pdf)** ·
+[Report reproduction notebook](notebooks/reproduce_final_report.ipynb) · [Results](#results) ·
 [Reproduce the figures](#reproduce-the-figures)
 
 ## Results
@@ -52,12 +53,20 @@ The report also covers [training-world count](results/analysis/setup_b/t39b_worl
 
 ## Reproduce the figures
 
+Run the [report notebook](notebooks/reproduce_final_report.ipynb) to rebuild
+all six report figures and seven tables on CPU.
+
 Run from the repository root with Python 3.11. The scripts use committed
 [per-seed evaluations](results/) and run on CPU.
 
+**Demo.** [The Crafter comparison script](plots/compare_sparse_500k.py) reads
+[episode-level evaluation data](results/ablation_sparse_size12m_cuda_500k/dreamerv3_size12m_r128/seed0/eval_episodes.csv)
+and produces the [learning curves](figures/sparse_500k_learning_curves.png) and
+[comparison table](results/ablation_sparse_sb3_cuda_500k/comparison_summary.csv).
+
 ```bash
 python3.11 -m venv .venv-sb3
-.venv-sb3/bin/python -m pip install -r requirements-sb3.lock
+.venv-sb3/bin/python -m pip install -r requirements.txt
 repro_dir=$(mktemp -d)
 cp -R results plots rlproj "$repro_dir/"
 mkdir "$repro_dir/figures"
@@ -77,3 +86,5 @@ See the [report](report/final-report.pdf) for the evaluation protocol,
 diagnostics, and limitations. For training, see the [experiment configs](configs/),
 [Colab notebooks](notebooks/), [DreamerV3 patches](third_party/PATCHES.md), and
 [run inventory and instructions](https://github.com/KaiwenYangUT/world-model-rl/blob/4776e26ce819fe2fd0cfb33fd5c260392a4c80a0/README.md#run-inventory-and-experiment-map).
+DreamerV3 uses a separate Python environment with its
+[CPU](requirements-dreamer.lock) or [NVIDIA](requirements-dreamer-nvidia.lock) lock file.
